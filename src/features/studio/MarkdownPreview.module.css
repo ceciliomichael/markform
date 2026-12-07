@@ -12,6 +12,12 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.document .markdown > :is(p, blockquote):not(:first-child) {
+  margin-block-start: var(--ss-md-gap, 16px);
+}
+.document .markdown blockquote > * + * {
+  margin-block-start: 8px;
+}
 .empty {
   height: 100%;
   display: flex;
