@@ -1,0 +1,309 @@
+# SoftSurface Diagram
+
+SoftSurface Diagram is a native React and SVG diagram engine. The existing source-copy CLI installs its parser, layout, geometry, node and edge components, viewer controls and CSS Modules. No Mermaid, DOMPurify, external layout engine or extra rendering package is required.
+
+## Installation
+
+After a CLI release containing Diagram:
+
+```sh
+npx softsurface-ui init
+npx softsurface-ui add diagram
+```
+
+Import the installed component:
+
+```tsx
+import { Diagram } from "./components/ui/components/diagram/Diagram";
+
+export function Example() {
+  return <Diagram source={"flowchart TD\nA[Start] --> B{Valid?}\nB -->|Yes| C[Save data]\nB -->|No| D[Show error]"} />;
+}
+```
+
+Use exactly one of source or data. Both paths use the same native layout and renderer.
+
+```tsx
+<Diagram data={{
+  direction: "LR",
+  nodes: [
+    { id: "start", type: "terminal", label: "Start" },
+    { id: "check", type: "decision", label: "Valid?" },
+    { id: "save", type: "process", label: "Save data" },
+  ],
+  edges: [
+    { from: "start", to: "check", end: "arrow" },
+    { from: "check", to: "save", label: "Yes", end: "arrow" },
+  ],
+}} />
+```
+
+## API
+
+| Prop | Purpose |
+| --- | --- |
+| source | Text diagram definition |
+| data | Structured DiagramData; alternative to source |
+| title | Accessible and visible title; defaults to Diagram |
+| showSource | Show the source toggle (default true) |
+| className, style, ref, id, ARIA/data | Forwarded to the outer Card div |
+
+The viewer starts at a readable 85% to 100% scale, using scrolling and mouse drag panning for large diagrams. Hold Control and scroll over the diagram canvas to zoom toward the pointer instead of zooming the browser; ordinary scrolling remains available for panning. Focus or hover the diagram, hold Space and drag to pan when the diagram overflows its viewport. Manual zoom ranges from 25% to 300% of natural size; Fit to view may use a smaller scale to show the entire diagram, and Reset zoom restores the responsive default and scroll position. The viewer also supports source copy, expanded Dialog preview and Copy as image. Copy as image writes a PNG of the entire diagram to the clipboard with resolved presentation styles and the current theme, independently of viewer zoom. It renders at up to 2× natural resolution, capped at 4096 pixels on the longest side. The browser must support image clipboard writing in a secure context and permit the operation. Custom web fonts are not embedded in the serialized SVG used for rasterization. The live SVG inherits the application theme and font. Font measurement is deterministic on the server, then updated using the browser's actual font metrics.
+
+Markdown supports both the native `diagram` fence and the `mermaid` fence for the documented compatible syntax. Neither fence loads Mermaid. Install Markdown for this integration; install Diagram alone if Markdown is unnecessary. Existing direct MermaidDiagram consumers must switch to Diagram and remove obsolete copied Mermaid files and unused dependencies. Review local changes before updating source.
+
+## Supported grammar
+
+This is our own grammar, not a complete implementation of Mermaid. The following subset is supported. Unsupported declarations report the source line rather than silently substituting another diagram type. Blank lines and whole-line %% comments are ignored. Prefer one statement per line.
+
+### Flowcharts
+
+```diagram
+flowchart TB
+    Start([Start process]) ==> Auth{Authenticated?}
+    Auth -->|Yes| Gateway["API Gateway"]
+    Auth -.->|No: Redirect| Login[/Login screen/]
+    Login --> Start
+    subgraph Core ["Core services"]
+        direction LR
+        Gateway --> Worker[["Worker"]]
+        Worker --> DB[("Primary DB<br/>PostgreSQL")]
+        subgraph Cache ["Nested cache"]
+            Redis[(Redis)]
+            DB --- Redis
+        end
+    end
+    Worker -- "Async event" --> Queue>Message broker]
+    Queue --> End((End))
+    classDef database fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
+    class DB,Redis database;
+    linkStyle 1 stroke:#ff0000,stroke-width:2px,stroke-dasharray:5 5;
+```
+
+Headers: flowchart or graph, followed by TD/TB, BT, LR or RL. Shapes: rectangle, decision, capsule/rounded node, circle, cylinder, input, subprocess and asymmetric node. Connectors: -->, ---, ==>, -.->, <--, <-->, quoted labels and pipe labels. Chained connectors and forward references are supported. Subgraph groups can nest and set their direction. Safe line breaks use `<br/>` or a literal backslash-n. Class definitions, assignments, node styles and single-index linkStyle accept literal colors, stroke widths and numeric dash arrays only. Custom styles can override the shared palette, so consumers are responsible for contrast.
+
+### Class diagrams
+
+```diagram
+classDiagram
+    class Repository~T~ {
+        <<interface>>
+        +findById(id: string) T
+        +save(entity: T) void
+    }
+    class User {
+        #id: UUID
+        +email: string
+        +getId() UUID
+    }
+    class Order {
+        +totalAmount: Decimal
+    }
+    Repository <|.. User : implements
+    User "1" *-- "0..*" Order : places
+```
+
+Class declarations, generic labels, stereotypes, attributes and methods use sectioned cards. Supported relationships include inheritance, realization, aggregation, composition, association and dependency, with quoted endpoint cardinalities and relationship labels. The parser displays members as supplied; it does not typecheck the user's UML definitions.
+
+### State diagrams
+
+```diagram
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Processing : ReceiveJob
+    state Processing {
+        [*] --> Parsing
+        Parsing --> Validating
+        Validating --> [*]
+    }
+    state fork_state <<fork>>
+    Processing --> fork_state
+    fork_state --> UpdateMetrics
+    fork_state --> SendWebhook
+    state join_state <<join>>
+    UpdateMetrics --> join_state
+    SendWebhook --> join_state
+    join_state --> [*]
+```
+
+Supports initial/final pseudostates scoped to a composite state, labeled transitions, named states and aliases, nested composite state blocks, direction and fork/join bars.
+
+### Activity diagrams
+
+Activity diagrams use their own structured, line-oriented grammar with UML initial/final nodes, rounded actions, decision and merge diamonds, parallel fork/join bars, rectangular object nodes and folded notes.
+
+```diagram
+activityDiagram
+    |Customer|
+    start
+    :Submit order;
+    |Order service|
+    if (Accepted?) then (yes)
+        :Reserve inventory;
+    else (no)
+        :Request update;
+    endif
+    object Order record
+    fork
+        :Notify customer;
+    fork again
+        :Record outcome;
+    end fork
+    note: Retain the transaction history
+    stop
+```
+
+Use `start` once, `:Action;` for each action, and `stop` (or `end`) to terminate every path. A condition uses `if (question) then (guard)`, optional `else (guard)`, and `endif`. Yes/True and No/False guards display as green Yes and red No badges without brackets; other guards retain their notation. Surviving branches merge automatically. Activity layouts with or without swimlanes widen to accommodate opposing decision branches and favor straight approaches. Parallel blocks use `fork`, one or more `fork again` statements, and `end fork`; each parallel branch must reach its join. Nested condition, fork and loop blocks are supported. Use `while (condition) is (yes)` and `endwhile (no)` for a pre-test loop, or `repeat` and `repeat while (condition) is (yes) not (no)` for a post-test loop. The guard labels are optional and default to yes and no. Each loop must contain a live body and returns to a merge in its original lane. `|Lane name|` or `partition Lane name` changes the current vertical swimlane, and repeating a lane name returns to that lane. Branches restore the original lane at their merge/join; unlabeled actions before the first lane appear in the first lane. Use `object Name` for an object node in the flow and `note: Text` for a non-flow annotation on the preceding node. The activity grammar is a native subset, not full PlantUML: signals and exception handlers are not currently supported.
+
+### Deployment diagrams
+
+```diagram
+deploymentDiagram
+    direction LR
+    device Client as "Client device" {
+        artifact Browser as "Browser app"
+    }
+    device Server as "Application server" {
+        environment Runtime as "Node.js runtime" {
+            artifact API as "Order API"
+        }
+    }
+    node Database as "Database server" {
+        artifact Schema as "Order schema"
+    }
+    Client --- Server : HTTPS
+    Server --- Database : SQL
+```
+
+Declare `device ID`, `node ID` or `environment ID`, optionally followed by `as "Label"`. A trailing opening brace begins a nested deployment node; close it with `}` on its own line. Devices and execution environments display their UML stereotypes, and artifacts use folded-document shapes. `artifact ID as "Label"` can be placed inside a node or at the root. Solid `---` communication paths are unmarked, `-->` is directed, and `..>` is a dashed open dependency; append `: protocol or <<deploy>>` for an optional label. Choose `direction LR`, `TB`, `BT` or `RL` globally or within a container. IDs are unique and relationships may reference artifacts or deployment containers. Structured data uses kind `activity` or `deployment`, the new action/merge/object/note/artifact node types, and group kinds partition/device/node/environment.
+
+### Use-case diagrams
+
+```diagram
+usecase
+direction LR
+actor Customer
+actor Admin
+actor Gateway as "Payment Gateway" <<system>>
+systemBoundary "Order Management"
+    Login("Sign in")
+    Order("Place order")
+    Track("Track order")
+    Manage("Manage orders")
+end
+Customer --- Login
+Customer --- Order
+Customer --- Track
+Admin --- Manage
+Gateway --- Order
+Order ..> Login : <<include>>
+```
+
+The native header is usecase; usecase-beta is also accepted. Actors, elliptical use cases, nested system boundaries, associations and dashed include/extend relations are supported. Human actors are placed on the left and explicitly classified system actors on the right, outside the system boundaries, independently of relationship direction. Actors default to human; use `actor Gateway as "Payment Gateway" <<system>>` or `actor Gateway <<system>>` for non-human actors. Structured actor nodes use `actorKind: "human" | "system"`. All relationships use straight connectors. Actor-to-use-case associations use solid lines from the actor's torso to the actual ellipse outline, without arrowheads. Use `---` for associations; solid `-->` associations are normalized to the same UML style. Include and extend relations use dashed open arrows, while generalizations retain hollow triangles. Leaf boundaries compare vertical, aligned multi-column and staggered arrangements using relationships rather than declaration order. Candidate scoring evaluates internal dependencies and actor associations together, with the same actor placement used by the final layout. For up to six use cases and 18 local relationships, every permutation of the candidate slots is evaluated; larger boundaries use bounded local search. A small shortlist is rerouted and scored against actual straight connector geometry and label clearance for boundaries of up to 16 use cases and 40 local relationships. Dense inputs retain bounded center-line search. Hidden connectors and label collisions take precedence over crossings, length and compactness. A clear vertical arrangement remains preferred; wider layouts are selected when they improve readability. Search uses canonical node identities and stable tie-breaking. Dense layouts may have intersecting straight relationships. This is a native UML rendering, not Mermaid-generated SVG.
+
+### Additional diagram families
+
+Nested sibling boundaries are arranged side by side when a boundary contains only other boundaries. Use-case branches inside nested boundaries may occupy separate columns to reduce shared paths. The layout searches for clear positions for straight connectors and boundary titles. Dependency labels are plain UML text parallel to their respective dashed lines, with no card, border or line mask. The use-case layout evaluates a roomier grid when the measured text and arrowhead need additional space between the ellipses; it prefers sufficient clearance at both ends while retaining straight routes and minimizing crossings. ASCII `<<include>>` and `<<extend>>` render as `«include»` and `«extend»`. Labels search both sides of the connector, preferring above horizontal lines and beside vertical lines; they shift along the path to avoid nearby nodes, labels and other connectors. Include points toward included behavior; extend points toward the base use case. The renderer preserves authored direction. Connector masks are not used. In dense graphs, crossings may remain where a clear straight connection is unavailable.
+
+The Diagram Playground includes working examples of each supported family:
+
+| Header | Supported subset |
+| --- | --- |
+| sequenceDiagram | Participants, actors, aliases, solid/dashed messages and self-messages |
+| erDiagram | Entity attributes, identifying/non-identifying relationships, crow's-foot cardinalities |
+| mindmap | Indentation hierarchy, plain labels, rectangle and circular root labels |
+| gantt | Title, section, ISO dates, day durations, preceding-task dependencies, status and milestone |
+| pie | Title, quoted categories and nonnegative values |
+| xychart / xychart-beta | Title, category x-axis, optional numeric y-axis range, bar and line series |
+
+Examples:
+
+```diagram
+sequenceDiagram
+    actor User
+    participant API as API Gateway
+    User->>API: Save project
+    API-->>User: Success
+```
+
+```diagram
+erDiagram
+    CUSTOMER {
+        UUID id PK
+        string email
+    }
+    ORDER {
+        UUID id PK
+        UUID customer_id FK
+    }
+    CUSTOMER ||--o{ ORDER : places
+```
+
+```diagram
+mindmap
+  root((SoftSurface))
+    Components
+      Buttons
+      Fields
+    Content
+      Markdown
+      Diagrams
+```
+
+```diagram
+gantt
+    title Release plan
+    dateFormat YYYY-MM-DD
+    section Development
+    Build :active, build, 2026-12-01, 7d
+    Test :test, after build, 3d
+    Release :milestone, release, after test, 0d
+```
+
+```diagram
+pie
+    title Status
+    "Complete" : 42
+    "Active" : 28
+    "Planned" : 30
+```
+
+```diagram
+xychart-beta
+    x-axis [Jan, Feb, Mar]
+    y-axis "Requests" 0 --> 100
+    bar [30, 52, 45]
+    line [25, 45, 60]
+```
+
+Advanced Mermaid grammar such as sequence activation/loop/alt blocks, custom diagram directives, arbitrary icons, rich HTML, full style languages, advanced timeline calendars and unsupported diagram families is not supported. The layout is deterministic and bounded; dense or cyclic graphs can still produce crossed/overlapping connectors. Custom layouts can be supplied through the lower-level positioned SVG components.
+
+## Native components
+
+Install individual kebab-case entries or the full diagram entry. Diagram.tsx re-exports the public native components, model types, parser, graph layout and text measurement helper.
+
+| File within components/diagram | Named exports |
+| --- | --- |
+| Diagram.tsx | Diagram, DiagramPreview, DiagramSource |
+| DiagramCanvas.tsx | DiagramCanvas |
+| DiagramToolbar.tsx | DiagramToolbar |
+| nodes/DiagramNode.tsx | DiagramNode, DiagramText |
+| nodes/FlowchartNodes.tsx | ProcessNode, DecisionNode, TerminalNode, DatabaseNode |
+| nodes/UMLNodes.tsx | UseCaseNode, ActorNode, ClassNode, EntityNode, StateNode, ForkNode, JoinNode |
+| nodes/DiagramGroup.tsx | DiagramGroup |
+| edges/DiagramEdge.tsx | DiagramEdge, DiagramMarkers |
+| edges/DiagramEdgeLabel.tsx | DiagramEdgeLabel |
+
+Node props contain the positioned node and DiagramTextMetrics. Their native customization target is the SVG group; DiagramEdge targets a path and DiagramText targets a text element. The canvas owns the SVG viewBox and unique marker namespace. Create text metrics for your font and size with createTextMetrics; a deterministic fallback is available for server rendering. Use Diagram for automatic sizing and positioning, which recalculates after browser font loading.
+
+## Security and limits
+
+### Diagram presentation
+
+Graph routing considers occupied entry and exit ports together, including curved edges. Unoccupied card faces use their exact midpoint; alternate offsets are considered when that attachment is crowded. Curved decision branches retain shape-aware attachment, and UML actor associations intentionally share the torso anchor. Class multiplicities are plain text positioned outside relationship markers and node boundaries. Solid synchronous sequence messages (`->>`) use filled heads, asynchronous messages (`->`) use open heads, and both supported dashed reply spellings (`-->`, `-->>`) render open heads. UML state transitions, activity flows and directed deployment paths use open arrowheads. Sequence participants have rectangular heads and aligned lifeline starts. Filled arrow shafts end at the marker base rather than extending to its tip. Filled and open arrowheads share the same painted proportions; default dash phase aligns terminal dashes without adding solid extensions. Gantt dependency tips attach directly to task bars and milestone diamonds. Requests remain solid and responses remain dashed, with lighter dashed lifelines.
+
+Gantt axes use a two-level UTC calendar header: individual days grouped by month and year for up to 31 displayed days, Monday-aligned weeks for up to 182 days, and calendar months or coarser periods for longer schedules. Weekend columns are shaded in day view. Bars align with calendar boundaries; end dates are exclusive, so a task starting Dec 1 with a 3d duration occupies Dec 1–3 and ends at the Dec 4 boundary. Milestones have their own date column. Task tooltips expose exact start, end and duration, and dependency paths have rounded corners. The timeline opens at natural scale with horizontal scrolling; Fit to view can explicitly shrink it. XY charts include a series legend, measured axis labels, optional y-axis title, rounded bars, high-contrast line points and plot clipping for an explicit axis range. No additional chart or diagram dependency is required. Crowded layouts may still require expansion or zoom, and very dense graphs may have overlapping routes or shared ports.
+
+The parser builds typed data, not HTML, CSS strings or executable code. React emits ordinary escaped SVG text. No network requests or source-directed callbacks are executed. Click/configuration directives and unsupported styling are rejected. Labels have a 1,000-character limit, total source and model text are bounded to 20,000 characters, with up to 100 nodes, 200 edges, 30 groups and eight group nesting levels. Charts and timelines have separate bounded row counts. Explicitly supplied React props are application code, not untrusted source.
+
+Graph layout ranks dependencies and lays out nested groups. Bounded forward and backward ordering sweeps compare candidate ranks for fewer estimated crossings and shorter lateral paths without changing dependency direction or group membership. Activity swimlanes retain their declared order, while the graph optimizer improves branch ordering within flow ranks. Sequence message order, timeline chronology and chart data ordering remain semantic and are not rearranged. Unobstructed offset forward flowchart edges use smooth cubic Bézier curves; return edges and obstructed routes retain rounded orthogonal routing using bounded candidate paths and a grid search. It prefers separate decision branches and discourages crowded parallel lanes, with shape-aware ports and arrowhead tips directly on node boundaries, including fork/join bars, curved connectors and deployment containers. UML actor associations remain straight even when dense layouts introduce crossings. Layer and column spacing reserve measured label lengths, corner clearance and endpoint multiplicity space before routing. Shared label placement targets 20 SVG units of breathing room beyond endpoint allowances at both ends; sequence messages use the same measured spacing. In crowded graphs, collision avoidance can take precedence over this preferred clearance. Prefer straight runs that accommodate labels; expand layout rather than cramping them around bends. Flowchart, mindmap and ER relationship labels retain centered badges. UML relationship labels use upright plain text parallel to their paths, normally with a two-unit gap from compact text bounds, moving farther away only to avoid collisions; activity Yes/No guards use semantic badges; class multiplicities are compact horizontal plain text close to their corresponding endpoints, outside relationship markers and bends. All labels search for clear positions away from other labels, unrelated paths, node boundaries and sharp bends where possible. Node geometry and compact, high-contrast edge markers are native SVG primitives. Default connector strokes, outlined cardinality and UML markers, actor figures and state rings share the 1.5px --ss-stroke-width token and rounded joins and caps. Filled arrows, open arrows and inheritance triangles share 10 × 10 SVG-unit painted dimensions, including the outline; aggregation and composition diamonds use 12 × 10. The outlined shapes' centerline dimensions compensate for the shared marker stroke width. Arrowheads meet the painted outer border, accounting for the node outline and marker stroke. Default dashed connectors retain 5-unit dashes and 4-unit gaps. Their dash phase aligns a complete terminal dash with the tip of an open arrow or the rear of a filled or hollow symbol, without overlapping solid marker extensions. Explicit custom dash patterns and offsets remain unchanged. Crow's-foot symbols have consistent branch proportions, separated circles and bars, and inherit the connector color. Explicit custom and thick connector widths may differ from the default marker width. All geometry scales together with viewer zoom. Node text and relationship labels use measured glyph bounds. Class compartments, sequence heads, use-case boundaries and activity objects use square corners; actions and states remain rounded. UML structural nodes omit decorative shadows. ER entities use rounded cards, compact headers, subtle elevation and measured type, name and key columns. Relationship names appear in centered rounded cards on their connectors. Composite states have a header divider; nested deployment nodes retain their three-dimensional notation. These conventions align the supported subset with [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/) without claiming full UML conformance. Live diagrams use the actual shared SoftSurfaceUI tokens; copied PNG images carry the resolved colors and geometry.

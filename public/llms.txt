@@ -1,0 +1,26 @@
+# Markform
+
+> A Markdown-first diagram editor powered by the native Softsurface UI React/SVG renderer.
+
+For AI agents: read the complete syntax reference at /llms-full.txt before generating a diagram. Return plain Markdown with native `diagram` fences. Use only the supported syntax, not arbitrary Mermaid or PlantUML extensions.
+
+## Required AI output format
+
+Return a single copyable Markdown code block with an outer `markdown` fence of four backticks and an inner `diagram` fence of three backticks. The inner opening line must be exactly three backticks followed immediately by `diagram`, and the closing line must be exactly three backticks. Put the supported diagram or chart header and source between those lines. The outer fence is only for displaying/copying the Markdown in chat; paste its contents into Markform. Do not use a `mermaid`, `plantuml`, `json`, or plain-text fence for the diagram itself, even for JSON-based charts. For multiple diagrams, use separate `diagram` fences inside the same outer Markdown block. Unless asked for explanation, return only the copyable block.
+
+Example AI response:
+
+`````text
+````markdown
+```diagram
+flowchart TD
+    A[Start] --> B[Finish]
+```
+````
+`````
+
+- [Full AI generation guide](/llms-full.txt)
+- [Human-readable documentation](/docs)
+- [Diagram syntax](/docs/flowchart)
+- [Chart syntax and examples](/docs/area)
+- [Markform](/)

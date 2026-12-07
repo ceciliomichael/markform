@@ -1,0 +1,158 @@
+.studio {
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ss-bg);
+}
+.workspace {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ss-panel);
+}
+.panelHeader {
+  height: 46px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--ss-line);
+  padding: 0 12px;
+}
+.panelTitle,
+.panelActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.panelTitle {
+  white-space: nowrap;
+}
+.panelTitle svg {
+  color: var(--ss-muted);
+  flex: none;
+}
+.panelTitle strong {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.liveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ss-green);
+  flex: none;
+}
+.previewFooter {
+  min-height: 36px;
+  border-top: 1px solid var(--ss-line);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 4px 14px;
+  color: var(--ss-muted);
+  font-size: 11px;
+}
+.previewFooter svg {
+  color: var(--ss-green);
+}
+.mobileNav {
+  display: none;
+}
+.exampleGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.exampleLibrary,
+.exampleGroup {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.exampleGroup h3 {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--ss-line);
+  border-radius: var(--ss-card-radius);
+  background: var(--ss-panel);
+  min-width: 0;
+}
+.example strong {
+  font-size: 13px;
+}
+.example > span {
+  color: var(--ss-muted);
+  font-size: 12px;
+  flex: 1;
+}
+.exampleActions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.agentInstructions {
+  display: grid;
+  gap: 12px;
+}
+.agentInstructions ol {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--ss-muted);
+}
+.agentInstructions textarea {
+  font-family: var(--ss-font-code);
+  font-size: 12px;
+  line-height: 1.6;
+}
+@media (max-width: 768px) {
+  .panelHeader {
+    height: 52px;
+    padding: 0 12px;
+  }
+  .panelHeader button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .mobileNav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--ss-line);
+    background: var(--ss-panel);
+  }
+  .mobileNav button,
+  .exampleActions button {
+    min-height: 44px;
+  }
+  .exampleGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 380px) {
+  .exampleGrid {
+    grid-template-columns: 1fr;
+  }
+}

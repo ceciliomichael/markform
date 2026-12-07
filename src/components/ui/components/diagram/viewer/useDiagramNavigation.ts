@@ -1,0 +1,256 @@
+"use client";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type KeyboardEvent,
+} from "react";
+import {
+  resolveZoom,
+  panCamera,
+  wheelPanDelta,
+  zoomCamera,
+  type Point,
+  type Size,
+  type ZoomMode,
+} from "./viewportGeometry";
+
+const zero = { x: 0, y: 0 };
+const emptySize = { width: 0, height: 0 };
+export function useDiagramNavigation({
+  natural,
+  zoom,
+  onZoomChange,
+  onResolvedZoom,
+  resetKey,
+  gantt,
+  active,
+}: {
+  natural: Size;
+  zoom: ZoomMode;
+  onZoomChange: (zoom: number) => void;
+  onResolvedZoom: (zoom: number) => void;
+  resetKey: number;
+  gantt: boolean;
+  active: boolean;
+}) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<Size>(emptySize);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  const hovering = useRef(false);
+  const camera = useRef<Point>(zero);
+  const applied = useRef<{
+    scale: number;
+    resetKey: number;
+  } | null>(null);
+  const pendingZoom = useRef<{ scale: number; center: Point } | null>(null);
+  const scale = resolveZoom(zoom, natural, size, gantt);
+  useEffect(() => {
+    if (active) onResolvedZoom(scale);
+  }, [active, scale, onResolvedZoom]);
+
+  useLayoutEffect(() => {
+    const element = viewport.current;
+    if (!element || !active) return;
+    const sync = () => {
+      const next = { width: element.clientWidth, height: element.clientHeight };
+      if (next.width && next.height)
+        setSize((old) =>
+          old.width === next.width && old.height === next.height ? old : next,
+        );
+    };
+    sync();
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(sync);
+    observer?.observe(element);
+    window.addEventListener("resize", sync);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", sync);
+    };
+  }, [active]);
+
+  function place(center: Point) {
+    camera.current = center;
+    stage.current?.style.setProperty("--ss-diagram-pan-x", `${-center.x}px`);
+    stage.current?.style.setProperty("--ss-diagram-pan-y", `${-center.y}px`);
+  }
+  function move(dx: number, dy: number) {
+    const delta = { x: dx, y: dy };
+    place(panCamera(camera.current, delta));
+    if (pendingZoom.current) {
+      pendingZoom.current.center = panCamera(pendingZoom.current.center, delta);
+    }
+  }
+
+  useLayoutEffect(() => {
+    if (!active || !size.width || !size.height) return;
+    const previous = applied.current;
+    const reset = !previous || previous.resetKey !== resetKey;
+    const pending = pendingZoom.current;
+    const center = reset
+      ? zero
+      : pending
+        ? zoomCamera(pending.center, zero, pending.scale, scale)
+        : zoomCamera(camera.current, zero, previous.scale, scale);
+    pendingZoom.current = null;
+    applied.current = { scale, resetKey };
+    place(center);
+  }, [active, size, scale, resetKey, natural.width, natural.height]);
+
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element || !active) return;
+    const onWheel = (event: WheelEvent) => {
+      const visible = {
+        width: element.clientWidth,
+        height: element.clientHeight,
+      };
+      const delta = wheelPanDelta(event, visible);
+      if (!event.ctrlKey) {
+        if (!delta.x && !delta.y) return;
+        event.preventDefault();
+        move(delta.x, delta.y);
+        return;
+      }
+      event.preventDefault();
+      if (!event.deltaY) return;
+      const pending = pendingZoom.current;
+      const current = pending?.scale ?? scale;
+      const next = Math.min(
+        3,
+        Math.max(Math.min(0.25, current), current * Math.exp(-delta.y * 0.002)),
+      );
+      if (next === current) return;
+      const rect = element.getBoundingClientRect();
+      const point = {
+        x: event.clientX - rect.left - element.clientWidth / 2,
+        y: event.clientY - rect.top - element.clientHeight / 2,
+      };
+      // Preserve each wheel event's anchor even when React batches updates.
+      pendingZoom.current = {
+        scale: next,
+        center: zoomCamera(
+          pending?.center ?? camera.current,
+          point,
+          current,
+          next,
+        ),
+      };
+      onZoomChange(next);
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => element.removeEventListener("wheel", onWheel);
+  }, [active, scale, onZoomChange]);
+
+  function stopDrag() {
+    drag.current = null;
+    setDragging(false);
+  }
+  useEffect(() => {
+    if (!active) return;
+    function down(event: globalThis.KeyboardEvent) {
+      const element = viewport.current;
+      if (
+        event.code !== "Space" ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        event.defaultPrevented ||
+        !element
+      )
+        return;
+      if (!hovering.current && !element.contains(document.activeElement))
+        return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest(
+          "input,textarea,select,button,a[href],[contenteditable]:not([contenteditable='false']),[role='textbox'],[role='button']",
+        )
+      )
+        return;
+      event.preventDefault();
+      setSpaceHeld(true);
+    }
+    function up(event: globalThis.KeyboardEvent) {
+      if (event.code === "Space") setSpaceHeld(false);
+    }
+    function cancel() {
+      setSpaceHeld(false);
+      stopDrag();
+    }
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", cancel);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", cancel);
+    };
+  }, [active]);
+
+  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || drag.current || !event.isPrimary) return;
+    const element = event.currentTarget;
+    element.focus({ preventScroll: true });
+    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    event.preventDefault();
+    element.setPointerCapture(event.pointerId);
+    setDragging(true);
+  }
+  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
+    const start = drag.current;
+    if (!start || start.id !== event.pointerId) return;
+    move(start.x - event.clientX, start.y - event.clientY);
+    drag.current = { id: start.id, x: event.clientX, y: event.clientY };
+  }
+  function onPointerEnd(event: PointerEvent<HTMLDivElement>) {
+    if (drag.current?.id === event.pointerId) stopDrag();
+  }
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (
+      event.target !== event.currentTarget ||
+      event.defaultPrevented ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    )
+      return;
+    const distance = event.shiftKey ? 160 : 40;
+    const vectors: Record<string, Point> = {
+      ArrowLeft: { x: -distance, y: 0 },
+      ArrowRight: { x: distance, y: 0 },
+      ArrowUp: { x: 0, y: -distance },
+      ArrowDown: { x: 0, y: distance },
+    };
+    const vector = vectors[event.key];
+    if (!vector) return;
+    event.preventDefault();
+    move(vector.x, vector.y);
+  }
+  return {
+    viewport,
+    stage,
+    scale,
+    spaceHeld,
+    dragging,
+    onPointerDown,
+    onPointerMove,
+    onPointerEnd,
+    onKeyDown,
+    onPointerEnter: () => {
+      hovering.current = true;
+    },
+    onPointerLeave: () => {
+      hovering.current = false;
+      if (!drag.current) setSpaceHeld(false);
+    },
+  };
+}

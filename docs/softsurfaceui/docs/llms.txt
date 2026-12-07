@@ -1,0 +1,292 @@
+# SoftSurfaceUI
+
+> Editable React 19 and TypeScript components with CSS Modules and shared CSS variables. The softsurface-ui CLI copies component source into your project. No runtime SSUI package, required icon library or Tailwind dependency.
+
+This guide describes the current SoftSurfaceUI source API, including the original application controls and Markdown group. New source capabilities are available from the CLI after a release containing them is installed. Installed source and exported props are authoritative when versions differ or components have been customized.
+
+## Install
+
+For Markdown, run `npx softsurface-ui add markdown` and install the external dependencies printed by the CLI. Import Markdown from the copied `components/markdown/Markdown` file. Smaller named entries such as code-block resolve only their own source/dependency closure. There is no separate Markdown UI package. See docs/MARKDOWN.md for directive syntax, all standalone exports and customization props. Use content, components, extensions, codeOptions, tableOptions and taskListMode/onTaskChange rather than recreating renderer logic. Raw HTML/JSX execution is unsupported; previews must be explicitly registered trusted React nodes.
+
+For diagrams, run `npx softsurface-ui add diagram` and import Diagram from the copied components/diagram/Diagram file. No external rendering or layout dependency is required. Use source or structured data, not both. Native diagram and compatible mermaid fences in Markdown use this same engine. See docs/DIAGRAM.md for the supported grammar, reusable node components, viewer controls and migration from the old MermaidDiagram API.
+
+Requires Node.js 20+, React 19, TypeScript and CSS Modules support (Next.js or Vite, for example). Run commands in the consumer project root containing package.json.
+
+```sh
+npx softsurface-ui@latest init
+npx softsurface-ui@latest add button input switch select
+```
+
+Pin a published softsurface-ui version for reproducibility. The npm name changed from softsurface to softsurface-ui. Verify registry availability if installation fails.
+
+The CLI writes softsurface.json and copies editable source into src/components/ui by default, including transitive dependencies. During init it detects a single global CSS file imported by a recognized entry point, adds the shared stylesheet import and records globalCss. It does not install React or icons or modify application entry points. For custom or ambiguous setups use init --css <project-relative-existing-css-path>, or manually import the stylesheet once. Check the init output before adding an import.
+
+```text
+softsurface.json
+src/components/ui/
+  components/
+    button/Button.tsx
+    button/Button.module.css
+    input/Input.tsx
+    input/Input.module.css
+  utilities/
+  styles/globals.css
+  styles/tokens.css
+  css.d.ts
+```
+
+Reuse existing softsurface.json after the rename. For projects without src/, set directory in that file to a project-relative path such as components/ui, then run init to copy shared files there. Do not discard previously customized files. Absolute paths, parent traversal and symlinked destinations are rejected.
+
+If init cannot integrate the global stylesheet, import it once in the application entry point. For Vite src/main.tsx:
+
+```tsx
+import "./components/ui/styles/globals.css";
+```
+
+For Next.js src/app/layout.tsx:
+
+```tsx
+import "../components/ui/styles/globals.css";
+```
+
+globals.css imports tokens.css and establishes shared defaults. Customize theme variables in globals.css. Existing globals.css is preserved unless explicitly overwritten. Existing consumers can run update and replace the tokens-only import. Adjust relative paths to the actual project. Use @/ aliases only if configured. Include css.d.ts in TypeScript's compilation scope if needed.
+
+## CLI reference
+
+| Command | Purpose |
+| --- | --- |
+| npx softsurface-ui@latest --help | Display usage |
+| npx softsurface-ui@latest list | List component IDs; no init required |
+| npx softsurface-ui@latest init [--css <path>] | Initialize configuration, shared styles and stylesheet integration |
+| npx softsurface-ui@latest add button input | Copy selected components and dependencies |
+| npx softsurface-ui@latest add --all | Copy every component |
+| npx softsurface-ui@latest diff button | Read-only comparison of selected source and dependencies |
+| npx softsurface-ui@latest diff | Compare all explicitly installed components and dependencies |
+| npx softsurface-ui@latest update button | Update selected components and dependencies |
+| npx softsurface-ui@latest update | Update all explicitly installed components and dependencies |
+
+IDs use kebab-case and are space-separated. Only add accepts --all. Both add and update accept --overwrite. Do not invent remove, search or remote registry commands.
+
+## Agent workflow
+
+1. Inspect the host project's package.json, layout, installed components and softsurface.json.
+2. Reuse installed components; add only the components needed. Inspect their supported variants, sizes, tones, orientation, alignment and icon slots before creating any alternative UI.
+3. Read the copied TSX props, CSS Modules and documentation examples. Prefer supported props and composition over overrides; do not create a duplicate component solely for appearance (for example LineTabs, OutlineInput or StripedTable). Never invent unsupported props. Customize copied source only when existing options cannot satisfy an actual requirement, while preserving the shared visual and interaction conventions.
+4. Verify the shared globals.css is loaded once and use local named component imports. Do not require Geist or add font-specific alignment overrides.
+5. Preserve accessibility, existing customization and host design requirements.
+6. Run the project's typecheck, tests and build. Verify visible interactions in a browser where possible.
+7. Commit copied source and softsurface.json with the application.
+
+Run diff before updates. add refuses differing existing files. update replaces unmodified tracked files but refuses differing customized or untracked files. Conflicts are checked before writing; identical files are skipped. Shared tokens and utilities are included in dependency resolution. Never use --overwrite automatically; obtain explicit permission after reviewing the changes, including theme customizations. Do not edit stored hashes to bypass protection. A new CLI version does not update existing source until an update is requested.
+
+## Components and imports
+
+Paths below are relative to the configured directory, normally src/components/ui. There is no consumer barrel export. Import from the actual local file, not from softsurface-ui or @softsurface/ui.
+
+| CLI ID | Export | Source path |
+| --- | --- | --- |
+| accordion | Accordion | components/accordion/Accordion.tsx |
+| alert | Alert | components/alert/Alert.tsx |
+| alert-dialog | AlertDialog | components/alert-dialog/AlertDialog.tsx |
+| avatar | Avatar | components/avatar/Avatar.tsx |
+| badge | Badge | components/badge/Badge.tsx |
+| breadcrumb | Breadcrumb | components/breadcrumb/Breadcrumb.tsx |
+| button | Button | components/button/Button.tsx |
+| button-group | ButtonGroup | components/button-group/ButtonGroup.tsx |
+| calendar | Calendar | components/calendar/Calendar.tsx |
+| card | Card | components/card/Card.tsx |
+| checkbox | Checkbox | components/checkbox/Checkbox.tsx |
+| date-picker | DatePicker | components/date-picker/DatePicker.tsx |
+| date-range-picker | DateRangePicker | components/date-range-picker/DateRangePicker.tsx |
+| date-time-picker | DateTimePicker | components/date-time-picker/DateTimePicker.tsx |
+| dialog | Dialog | components/dialog/Dialog.tsx |
+| drawer | Drawer | components/drawer/Drawer.tsx |
+| dropdown | Dropdown | components/dropdown/Dropdown.tsx |
+| dropdown-menu | DropdownMenu | components/dropdown-menu/DropdownMenu.tsx |
+| empty-state | EmptyState | components/empty-state/EmptyState.tsx |
+| form-field | FormField | components/form-field/FormField.tsx |
+| icon-button | IconButton | components/button/Button.tsx |
+| input | Input | components/input/Input.tsx |
+| number-input | NumberInput | components/number-input/NumberInput.tsx |
+| pagination | Pagination | components/pagination/Pagination.tsx |
+| popover | Popover | components/popover/Popover.tsx |
+| progress | Progress | components/progress/Progress.tsx |
+| questionnaire | Questionnaire | components/questionnaire/Questionnaire.tsx |
+| radio-group | RadioGroup | components/radio-group/RadioGroup.tsx |
+| range-slider | RangeSlider | components/range-slider/RangeSlider.tsx |
+| select | Select | components/select/Select.tsx |
+| separator | Separator | components/separator/Separator.tsx |
+| skeleton | Skeleton | components/skeleton/Skeleton.tsx |
+| slider | Slider | components/slider/Slider.tsx |
+| spinner | Spinner | components/spinner/Spinner.tsx |
+| switch | Switch | components/switch/Switch.tsx |
+| table | Table | components/table/Table.tsx |
+| tabs | Tabs | components/tabs/Tabs.tsx |
+| textarea | Textarea | components/input/Input.tsx |
+| time-picker | TimePicker | components/time-picker/TimePicker.tsx |
+| toast | Toast | components/toast/Toast.tsx |
+| toggle | Toggle | components/toggle/Toggle.tsx |
+| toggle-group | ToggleGroup | components/toggle-group/ToggleGroup.tsx |
+| tooltip | Tooltip | components/tooltip/Tooltip.tsx |
+
+IconButton shares Button's file and Textarea shares Input's file.
+
+## Working example
+
+After adding button, input, switch and select, save as src/Example.tsx. Import tokens once as described above.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Button } from "./components/ui/components/button/Button";
+import { Input } from "./components/ui/components/input/Input";
+import { Switch } from "./components/ui/components/switch/Switch";
+import { Select } from "./components/ui/components/select/Select";
+
+export default function Example() {
+  const [query, setQuery] = useState("");
+  const [enabled, setEnabled] = useState(true);
+
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <Input
+        aria-label="Search projects"
+        placeholder="Search projects..."
+        value={query}
+        onValueChange={setQuery}
+      />
+      <Switch
+        label="Notifications"
+        checked={enabled}
+        onCheckedChange={setEnabled}
+      />
+      <Select
+        label="Environment"
+        defaultValue="prod"
+        options={[
+          { value: "prod", label: "Production" },
+          { value: "dev", label: "Development" },
+        ]}
+      />
+      <Button variant="primary" onClick={() => setQuery("")}>
+        Clear search
+      </Button>
+    </div>
+  );
+}
+```
+
+## API conventions
+
+Every component exports a named ComponentNameProps type. Use meaningful defaults when local state suffices. For controlled state use the corresponding callback. Do not mix controlled and default props or switch modes during a component's lifetime.
+
+| Controlled | Uncontrolled | Callback |
+| --- | --- | --- |
+| value | defaultValue | onValueChange(nextValue) |
+| checked | defaultChecked | onCheckedChange(nextChecked) |
+| pressed | defaultPressed | onPressedChange(nextPressed) |
+| open | defaultOpen | onOpenChange(nextOpen) |
+| page | defaultPage | onPageChange(nextPage) |
+
+Native onChange is a React event on Input, Textarea, Checkbox, Select, Slider and NumberInput. Use explicit value callbacks for state setters. NumberInput returns number or null; its value callback also covers step buttons. Slider returns number. ToggleGroup single selection is string or null; multiple is string[]. Accordion uses an array of expanded item IDs. Questionnaire uses an answer record. Pagination defaults to 1; Tabs defaults to the first enabled tab.
+
+Button defaults to type="button"; use type="submit" for form submission. Its variants are primary, secondary, ghost, destructive, outline and link. Toggle variants are ghost, outline and solid. Standard sized controls use sm/md/lg (30/36/44px). Input htmlSize is the native character-width hint, not the visual size. Tone values are neutral, success, warning and danger.
+
+## Supported customization
+
+All new variants preserve established defaults. Use the following properties instead of recreating existing components. Check the actual installed props and the docs' Variants and customization sections for examples and defaults.
+
+| Component(s) | Properties |
+| --- | --- |
+| Button, IconButton | variant: primary/secondary/ghost/destructive/outline/link; size |
+| Tabs | variant: default/line/ghost; selectedStyle: default/ghost/none; indicator: auto/top/bottom/start/end/none; iconPosition: start/end/top/bottom; orientation, size, fullWidth; TabItem.icon |
+| ButtonGroup | layout: separated/attached; orientation |
+| Toggle, ToggleGroup | variant: ghost/outline/solid; iconPosition; size; group orientation/iconOnly |
+| Input, Textarea, NumberInput, Dropdown, Select, DatePicker, DateRangePicker, DateTimePicker, TimePicker | variant: default/outline/ghost |
+| Card | variant: default/outline/flat/recessed |
+| Badge | variant: soft/solid/outline/ghost; tone; leadingIcon/trailingIcon |
+| Checkbox, RadioGroup | variant: default/card; RadioOption.description |
+| Questionnaire | Question.variant: default/card |
+| Switch | size: sm/md/lg (36x20, 44x24, 52x28px) |
+| FormField | orientation: horizontal/vertical |
+| Table | variant: default/striped/outline/flat; density: default/compact; cellAlign: start/center/end |
+| Avatar | shape: circle/rounded/square; size |
+| Accordion | variant: default/separated/flush; AccordionItem.icon; indicatorPosition: start/end |
+| Separator | variant: solid/dashed; orientation |
+| Skeleton | shape: rectangle/circle/text |
+| EmptyState | size: default/compact |
+| Alert | variant: soft/outline/solid; tone; icon |
+| Toast | variant: default/soft/outline; tone; icon |
+| Progress | variant: default/segmented; size; tone |
+| Pagination | variant: default/outline/ghost; size |
+| Breadcrumb | separator: ReactNode; maxItems (minimum 3) |
+| Dialog, AlertDialog, Drawer | size: sm/md/lg/xl/full; AlertDialog.confirmTone: neutral/danger; Drawer.side: left/right/top/bottom |
+| Popover | panelWidth; triggerProps.variant; side; align |
+| DropdownMenu | triggerProps.variant; MenuItem.group and separatorBefore |
+| Tooltip | side; align |
+| Calendar | navigation: buttons/dropdown; numberOfMonths (1-3); mode: single/multiple/range |
+| DatePicker, DateRangePicker, DateTimePicker | navigation: buttons/dropdown; DateRangePicker.numberOfMonths: 1/2 |
+| TimePicker, DateTimePicker | format: 12h/24h; minuteStep |
+| RangeSlider | tuple value/defaultValue; min/max/step; lowerLabel/upperLabel |
+| Spinner | existing size options; no variants |
+
+Example: compose a line-style navigation tab with a ghost selection background and stacked icons. Supply React nodes from your own icon set; do not import a required library.
+
+```tsx
+<Tabs
+  label="Workspace"
+  variant="line"
+  selectedStyle="ghost"
+  indicator="bottom"
+  iconPosition="top"
+  fullWidth
+  items={[
+    { value: "workflows", label: "Workflows", icon: <WorkflowIcon />, content: <Workflows /> },
+    { value: "data", label: "Data", icon: <DataIcon />, content: <Data /> },
+  ]}
+/>
+```
+
+## Customize and compose
+
+Use className, style, id, ref and native ARIA/data attributes. They target the actual input for native fields, the trigger button for Switch/Dropdown, the native dialog for Dialog/Drawer/AlertDialog, the table for Table, and the outer container for composite/display components. Popover and DropdownMenu expose triggerProps; Table exposes wrapperClassName.
+
+Use the existing component CSS first. Customize page layout with host CSS rather than broad selectors that break default control sizing. Edit shared --ss-* variables or local CSS Modules deliberately.
+
+```css
+:root {
+  --ss-accent: #2458b7;
+  --ss-control-radius: 8px;
+  --ss-card-radius: 14px;
+}
+```
+
+Set data-theme="dark" on the document root for dark mode; use light or remove the attribute for the default. Read styles/tokens.css for all available tokens.
+
+Override --ss-font to choose a font. Shared typography tokens and typography.module.css maintain consistent compact-label alignment. Do not add fixed per-font offsets or override shared control geometry to match a particular font. Native fields retain their browser text rendering.
+
+Button and Input accept leadingIcon and trailingIcon. Dropdown accepts leadingIcon and optional option icons. IconButton accepts icon children and requires label. Toggle/ToggleGroup support iconOnly with accessible labels. Popover and DropdownMenu accept triggerContent, triggerProps and iconOnly with supplied icon content. Supply custom SVGs or an existing icon library; no icon dependency is imposed. Never use unlabeled icon-only controls.
+
+## Forms and overlays
+
+Use native Input, Textarea, Checkbox, RadioGroup, Slider and NumberInput for form values. Select uses the same custom listbox as Dropdown, with an internal native select for form submission, required validation and native change events. Select's ref, id, className and style target the visible combobox button (HTMLButtonElement). Named Switch and Dropdown submit hidden inputs; Switch submits its value (default "on") only when checked. Dropdown and Select have built-in protection against unintended label activation when selecting options. Named date/time pickers submit YYYY-MM-DD, HH:mm, local YYYY-MM-DDTHH:mm or complete DateRange JSON as applicable. RangeSlider uses a [number, number] tuple and submits nameMin and nameMax through native range inputs. Disabled controls do not submit. Use Checkbox or Select for required validation; hidden inputs do not validate required constraints. Uncontrolled custom form values support reset. Questionnaire answers must be serialized explicitly. FormField supplies labeling and description/error IDs; connect htmlFor/id and aria-describedby, and set required/aria-invalid on the actual control.
+
+Dialog, Drawer, AlertDialog and Toast use open/defaultOpen/onOpenChange. Controlled AlertDialog leaves closing to the caller after onConfirm; uncontrolled confirmation closes automatically. Use busy for asynchronous confirmation. Drawer has no close icon. AlertDialog does not dismiss on backdrop clicks. Popover and DropdownMenu have built-in triggers. Custom anchored overlays use shared viewport-aware placement and native manual popovers where supported. Keep floating layers inside their active modal context; avoid arbitrary z-index escalation. Toast can render within an active library modal. Older browsers retain ordinary positioning. Preserve keyboard behavior and visible focus states; do not assume comprehensive accessibility certification.
+
+## Migration from older softsurface source
+
+- Use softsurface-ui in npx commands; keep softsurface.json.
+- Rename custom value onChange to onValueChange, boolean callbacks to onCheckedChange, pagination callbacks to onPageChange, and overlay onClose to onOpenChange.
+- Questionnaire answers becomes value; Accordion item defaultOpen becomes a defaultValue array of expanded IDs.
+- Popover triggerVariant becomes triggerProps.variant; Input numeric size becomes htmlSize.
+- Review local diffs before upgrading; migrate consuming application code along with source.
+
+## Reference
+
+- [README](../README.md): setup, examples and release workflow.
+- [Component API contract](../COMPONENT_API.md): detailed public props and future component standards.
+- [Design notes](DESIGN.md): visual principles.
+- [Canonical component source](../packages/ui/src/components/): exact props, behavior and CSS Modules.
+- [CLI README](../packages/cli/README.md): command overview.
+- [Documentation examples](../apps/docs/src/components/examples/): component demonstrations.

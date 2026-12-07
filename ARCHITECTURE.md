@@ -1,0 +1,11 @@
+# Architecture
+
+Next.js App Router with React and TypeScript. The studio is a client component composed of a header, native numbered Softsurface Textarea, Markdown preview, example selector and AI instructions dialog. The source string is the single source of truth. Preview updates are debounced, and browser localStorage saves source and theme. The built-in Softsurface Resizable, ResizablePanel, and ResizableHandle components (CLI 0.1.18) control desktop resizing, keyboard navigation and panel visibility. The studio retains controlled panel sizes for mobile switching, expansion and double-click reset.
+
+Softsurface UI source is installed through its CLI, with the Markdown component using its own native React/SVG diagram engine. Do not introduce a parallel Mermaid engine or another editor library. Native Textarea remains the actual editing surface per user instruction. There is no backend or AI API. Agent instructions are published as public text. Human-readable documentation uses static App Router topic pages under `/docs`, a shared responsive navigation/search shell, and a server-side content loader that uses the local upstream references plus verified chart examples. The documentation uses the installed native Diagram, Markdown and CodeBlock components; it does not modify the upstream docs app.
+
+The installed Softsurface source matches registry release 0.1.20. Its native Diagram viewer owns full-viewport expansion, independent zoom, and scroll-stage panning. Do not patch the registry-owned Diagram files to implement these features. The CLI preserves the shared global stylesheet, so synchronize that file with the release when necessary.
+
+The built-in Softsurface OverlayScrollbars manager is mounted once in the root layout. The registry global stylesheet supplies the activation selectors for WebKit-compatible browsers; the application global stylesheet covers browsers supporting standard scrollbar-width without the WebKit pseudo-element. Native overflow containers, including custom application containers, keep their native scrolling behavior. No per-component overlay implementations are needed.
+
+The app allows standard Markdown media; such media may make network requests. The renderer skips raw HTML and uses its own bounded diagram parser.

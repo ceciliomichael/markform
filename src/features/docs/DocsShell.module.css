@@ -1,0 +1,343 @@
+.site {
+  --docs-header-height: 64px;
+  min-height: 100dvh;
+  background: var(--ss-bg);
+}
+.header {
+  position: sticky;
+  top: 0;
+  z-index: var(--ss-z-sticky);
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: var(--docs-header-height);
+  padding: 0 24px;
+  border-bottom: 1px solid var(--ss-line);
+  background: var(--ss-panel);
+}
+.brand,
+.brandLink,
+.primaryNav,
+.actions {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+}
+.brandLink {
+  text-decoration: none;
+  color: var(--ss-text);
+  font-size: 17px;
+  letter-spacing: -0.55px;
+  white-space: nowrap;
+}
+.mark {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--ss-control-radius);
+  background: var(--ss-text);
+  color: var(--ss-panel);
+}
+.mark svg {
+  width: 18px;
+  height: 18px;
+}
+.brandDocs {
+  color: var(--ss-muted);
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.brandDivider {
+  color: var(--ss-line);
+  font-weight: 400;
+}
+.primaryNav {
+  gap: 6px;
+}
+.primaryNav a,
+.mobileEditor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--ss-control-radius);
+  color: var(--ss-muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.primaryNav a[aria-current] {
+  color: var(--ss-text);
+  font-weight: 650;
+}
+.primaryNav a:hover,
+.mobileEditor:hover {
+  background: var(--ss-hover);
+  color: var(--ss-text);
+}
+.primaryNav svg,
+.mobileEditor svg {
+  width: 14px;
+  height: 14px;
+}
+.actions {
+  margin-left: auto;
+  flex-shrink: 0;
+  gap: 6px;
+}
+.desktopSearch {
+  min-width: 190px;
+  justify-content: flex-start;
+}
+.desktopSearch kbd {
+  margin-left: auto;
+  padding: 2px 5px;
+  border-radius: var(--ss-detail-radius);
+  background: var(--ss-panel-2);
+  color: var(--ss-muted);
+  font: inherit;
+  font-size: 11px;
+}
+.header .mobileMenu,
+.header .mobileSearch {
+  display: none;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 238px minmax(0, 1fr);
+  min-height: calc(100dvh - var(--docs-header-height));
+}
+.sidebar {
+  position: sticky;
+  top: var(--docs-header-height);
+  height: calc(100dvh - var(--docs-header-height));
+  align-self: start;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 12px 28px;
+  min-width: 0;
+  background: var(--ss-panel);
+  border-right: 1px solid var(--ss-line);
+}
+.sidebarIntro {
+  display: grid;
+  gap: 2px;
+  padding: 3px 10px 16px;
+}
+.sidebarIntro span {
+  font-size: 13px;
+  font-weight: 650;
+}
+.sidebarIntro small {
+  color: var(--ss-muted);
+  font-size: 11px;
+}
+.navigation {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+  min-width: 0;
+}
+.navGroup {
+  min-width: 0;
+}
+.navGroup > .groupButton {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  color: var(--ss-muted);
+  font-size: 12px;
+  font-weight: 650;
+  padding-inline: 10px;
+}
+.chevronOpen,
+.chevronClosed {
+  transition: transform var(--ss-motion);
+}
+.chevronClosed {
+  transform: rotate(-90deg);
+}
+.groupLinks {
+  display: grid;
+  gap: 2px;
+  padding-left: 5px;
+}
+.groupLinks[hidden] {
+  display: none;
+}
+.groupLinks a {
+  display: block;
+  padding: 7px 10px;
+  border-radius: var(--ss-control-radius);
+  text-decoration: none;
+  color: var(--ss-muted);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.groupLinks a:hover {
+  background: var(--ss-hover);
+  color: var(--ss-text);
+}
+.groupLinks a[aria-current] {
+  background: var(--ss-selected);
+  color: var(--ss-text);
+  font-weight: 600;
+}
+.main {
+  min-width: 0;
+  min-height: 0;
+  outline: none;
+}
+.mobileNavigation {
+  display: grid;
+  gap: 12px;
+}
+.mobileEditor {
+  border-bottom: 1px solid var(--ss-line);
+  border-radius: 0;
+  padding-bottom: 14px;
+}
+.searchDialog {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.searchCount,
+.searchHint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ss-muted);
+}
+.searchResults {
+  display: grid;
+  gap: 4px;
+  max-height: min(50dvh, 440px);
+  overflow: auto;
+  padding: 2px;
+}
+.searchResults a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--ss-control-radius);
+  color: var(--ss-text);
+  text-decoration: none;
+}
+.searchResults a[data-active="true"],
+.searchResults a:hover,
+.searchResults a:focus-visible {
+  background: var(--ss-selected);
+}
+.searchResults a span {
+  display: grid;
+  gap: 3px;
+}
+.searchResults small {
+  color: var(--ss-muted);
+  font-size: 12px;
+}
+.searchResults a svg {
+  color: var(--ss-muted);
+  flex: none;
+}
+.empty {
+  padding: 22px 8px;
+  text-align: center;
+  color: var(--ss-muted);
+}
+.searchHint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.searchHint kbd {
+  padding: 2px 5px;
+  border-radius: var(--ss-detail-radius);
+  background: var(--ss-panel-2);
+  font-family: inherit;
+}
+.skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  transform: translateY(-180%);
+  z-index: 1000;
+  padding: 10px;
+  border-radius: var(--ss-control-radius);
+  background: var(--ss-panel);
+  color: var(--ss-text);
+}
+.skip:focus {
+  transform: none;
+}
+@media (max-width: 1100px) {
+  .header {
+    gap: 18px;
+    padding-inline: 18px;
+  }
+  .layout {
+    grid-template-columns: 214px minmax(0, 1fr);
+  }
+  .desktopSearch {
+    min-width: 150px;
+  }
+  .desktopSearch kbd {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .layout {
+    display: block;
+  }
+  .sidebar,
+  .primaryNav,
+  .header .desktopSearch {
+    display: none;
+  }
+  .header .mobileMenu,
+  .header .mobileSearch {
+    display: inline-flex;
+  }
+  .header {
+    gap: 12px;
+  }
+  .actions button,
+  .mobileMenu {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@media (max-width: 520px) {
+  .site {
+    --docs-header-height: 56px;
+  }
+  .header {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .brand,
+  .brandLink,
+  .actions {
+    gap: 4px;
+  }
+  .brandLink {
+    font-size: 15px;
+  }
+  .brandDocs {
+    font-size: 12px;
+  }
+  .mark {
+    width: 26px;
+    height: 26px;
+  }
+  .mark svg {
+    width: 16px;
+    height: 16px;
+  }
+}

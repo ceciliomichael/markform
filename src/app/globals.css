@@ -1,0 +1,35 @@
+html,
+body {
+  min-height: 100%;
+}
+body {
+  margin: 0;
+}
+a {
+  color: var(--ss-accent);
+}
+
+/* The registry stylesheet handles WebKit scrollbars. Cover browsers that
+   support standard scrollbar-width but not the WebKit pseudo-element. */
+@supports not selector(::-webkit-scrollbar) {
+  @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+    :where(
+        html[data-ss-overlay-scrollbars],
+        html[data-ss-overlay-scrollbars] *
+      ):not(select) {
+      scrollbar-width: none;
+      scrollbar-gutter: auto;
+    }
+  }
+}
+
+/* Modifier and Space keys must not reveal a keyboard focus ring after a click.
+   Preserve native field shadows and forced-colors accessibility. */
+@media not (forced-colors: active) {
+  html[data-focus-mode="pointer"] :focus,
+  html[data-focus-mode="pointer"] :focus-within,
+  html[data-focus-mode="pointer"] :focus *,
+  html[data-focus-mode="pointer"] :focus + * {
+    outline-color: transparent !important;
+  }
+}
