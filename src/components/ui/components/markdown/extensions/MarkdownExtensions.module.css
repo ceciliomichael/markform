@@ -88,6 +88,9 @@
   white-space: pre;
   font: var(--ss-font-size-control) / 1.55 var(--ss-font-code, monospace);
 }
+.fileTree:focus-visible:where(:not([data-ss-input="pointer"] *)) {
+  background: var(--ss-focus-surface);
+}
 /* Draw full line-height branches instead of relying on font glyph extents.
    Keep the original characters in the DOM for selection and copying. */
 @supports (height: 1lh) {

@@ -1,4 +1,5 @@
 "use client";
+import "../../../utilities/focusModality";
 import { useState, type ReactNode } from "react";
 import { cx } from "../../../utilities/classes";
 import type { ElementProps } from "../../../utilities/types";

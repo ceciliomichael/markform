@@ -1,4 +1,5 @@
 "use client";
+import "../../utilities/focusModality";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "../card/Card";
 import { Dialog } from "../dialog/Dialog";

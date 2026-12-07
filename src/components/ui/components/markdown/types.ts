@@ -24,6 +24,8 @@ export interface MarkdownProps
   content: string;
   size?: "sm" | "md" | "lg";
   variant?: "default" | "compact";
+  /** Preserve editor line breaks and authored blank lines, with explicit quote depths. */
+  preserveWhitespace?: boolean;
   components?: Components;
   extensions?: Partial<Record<MarkdownExtension, boolean>>;
   codeOptions?: Omit<CodeBlockProps, "code" | "language" | "filename" | "ref">;

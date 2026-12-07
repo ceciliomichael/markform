@@ -65,15 +65,15 @@
 .label:hover .control input:checked:not(:disabled) + .surface {
   background: var(--ss-muted);
 }
-.control input:focus-visible + .surface {
+.control
+  input:focus-visible:where(:not([data-ss-input="pointer"] *))
+  + .surface {
   background: var(--ss-focus-surface);
 }
-.control input:checked:focus-visible + .surface {
+.control
+  input:checked:focus-visible:where(:not([data-ss-input="pointer"] *))
+  + .surface {
   background: var(--ss-muted);
-}
-.label:has(input:focus-visible) .text {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 .label:has(input:disabled) {
   opacity: 0.45;

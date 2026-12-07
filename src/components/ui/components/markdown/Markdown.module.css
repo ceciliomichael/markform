@@ -32,12 +32,33 @@
 .markdown > :where(p, ul, ol, blockquote, pre, figure, dl) {
   margin-block-end: 0;
 }
+/* In editor mode the source tree owns all document-flow gaps. The
+   components' internal control padding and layout remain unchanged. */
+.markdown[data-preserve-whitespace] {
+  --ss-md-gap: 0px;
+}
+.markdown[data-preserve-whitespace] > *,
+.markdown[data-preserve-whitespace] .flow > * {
+  margin-block: 0;
+}
+.markdown[data-preserve-whitespace]
+  > :is(h1, h2, h3, h4, h5, h6):not(:first-child) {
+  margin-block-start: 0;
+}
+.markdown[data-preserve-whitespace] :global([data-md-blank-lines]) {
+  display: block;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+}
 .markdown :where(table) {
   max-width: 100%;
 }
-.markdown :where(a):focus-visible {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
+.markdown
+  :where(a[href]):focus-visible:where(:not([data-ss-input="pointer"] *)) {
+  background-color: var(--ss-focus-surface);
 }
 .markdown :global(.sr-only) {
   position: absolute;

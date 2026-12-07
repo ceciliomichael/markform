@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import { Card, type CardProps } from "../../card/Card";
 import { Badge, type BadgeProps } from "../../badge/Badge";
 import { cx } from "../../../utilities/classes";
+import { FocusModality } from "../../../utilities/focusModality";
 import type { ElementProps } from "../../../utilities/types";
 import s from "./MarkdownExtensions.module.css";
 export interface MarkdownStep {
@@ -70,6 +71,7 @@ export function FileTree({ tree, className, ...props }: FileTreeProps) {
       tabIndex={props.tabIndex ?? 0}
       aria-label={props["aria-label"] ?? "File tree"}
     >
+      <FocusModality />
       {tree.split("\n").map((line, index) => (
         <Fragment key={index}>
           {index > 0 && "\n"}

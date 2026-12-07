@@ -56,7 +56,7 @@
 .menuItem:hover:not(:disabled) {
   background: var(--ss-hover);
 }
-.menuItem:focus-visible {
+.menuItem:focus-visible:where(:not([data-ss-input="pointer"] *)) {
   background: var(--ss-focus-surface);
 }
 .menuItem[data-danger="true"] {

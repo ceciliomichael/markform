@@ -5,7 +5,7 @@
 .anchor {
   display: inline-flex;
 }
-.anchor:focus-visible {
+.anchor:focus-visible:where(:not([data-ss-input="pointer"] *)) {
   background: var(--ss-focus-surface);
 }
 .tip {

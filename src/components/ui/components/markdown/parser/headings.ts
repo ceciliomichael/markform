@@ -9,11 +9,12 @@ export interface MarkdownNode {
   attributes?: Record<string, string | null> | null;
   children?: MarkdownNode[];
   position?: {
-    start: { line: number; column: number };
-    end: { line: number; column: number };
+    start: { line: number; column: number; offset?: number };
+    end: { line: number; column: number; offset?: number };
   };
   data?: Record<string, unknown>;
   checked?: boolean | null;
+  spread?: boolean;
   url?: string;
   alt?: string | null;
 }

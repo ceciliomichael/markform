@@ -71,9 +71,8 @@
     var(--ss-weight-regular) var(--ss-font-size-control) / 1.55
     var(--ss-font-code, monospace);
 }
-.block:has(.pre:focus-visible) .filename {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+.pre:focus-visible:where(:not([data-ss-input="pointer"] *)) {
+  background: color-mix(in srgb, var(--ss-code-surface), var(--ss-text) 8%);
 }
 .pre code {
   font: inherit;

@@ -77,10 +77,8 @@
 .destructive:hover:not(:disabled) {
   --button-shadow: var(--ss-hover-shadow);
 }
-.button:focus-visible {
-  outline: none;
+.button:focus-visible:where(:not([data-ss-input="pointer"] *)) {
   background: color-mix(in srgb, var(--button-background), currentColor 10%);
-  box-shadow: var(--button-shadow);
 }
 .button:disabled {
   opacity: 0.45;

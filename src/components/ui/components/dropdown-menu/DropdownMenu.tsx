@@ -1,4 +1,5 @@
 "use client";
+import "../../utilities/focusModality";
 import {
   useEffect,
   useId,

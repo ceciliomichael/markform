@@ -47,17 +47,6 @@
 .list button[aria-selected="true"]:hover:not(:disabled) {
   --tab-shadow: 0 3px 8px #00000014;
 }
-.list button:focus-visible {
-  color: var(--ss-text);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-/* A panel can contain rounded surfaces. Painting its rectangular background
-   on focus would cover their corners. Indicate focus on its active tab instead. */
-.root:has(> .panel:focus-visible) > .list button[aria-selected="true"] .label {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
 .list button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -217,6 +206,14 @@
   inset-block: 0;
   inset-inline-end: 0;
   width: var(--ss-stroke-width, 1.5px);
+}
+/* Do not paint the panel itself: it may contain rounded surfaces. */
+.list
+button[aria-selected]:focus-visible:where(:not([data-ss-input="pointer"] *)),
+.root:has(> .panel:focus-visible:where(:not([data-ss-input="pointer"] *)))
+  > .list
+  button[aria-selected="true"] {
+  background: var(--ss-focus-surface);
 }
 @media (forced-colors: active) {
   .list button[aria-selected="true"] {

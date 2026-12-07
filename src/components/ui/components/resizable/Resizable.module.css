@@ -41,7 +41,7 @@
   max-width: 100%;
 }
 .handle:hover:not([aria-disabled="true"]),
-.handle:focus-visible,
+.handle:focus-visible:where(:not([data-ss-input="pointer"] *)),
 .handle[data-dragging] {
   background: var(--ss-selected);
 }

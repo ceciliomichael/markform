@@ -50,9 +50,11 @@
   width: 16px;
   height: 16px;
 }
-.anchor:hover,
-.anchor:focus-visible {
+.anchor:hover {
   opacity: 1;
+}
+.anchor:focus-visible:where(:not([data-ss-input="pointer"] *)) {
+  background: var(--ss-focus-surface);
 }
 .paragraph {
   margin: 0;
@@ -75,8 +77,8 @@
   text-underline-offset: 0.18em;
   overflow-wrap: anywhere;
 }
-.link:focus-visible {
-  text-decoration-thickness: 2px;
+.link:focus-visible:where(:not([data-ss-input="pointer"] *)) {
+  background: var(--ss-focus-surface);
 }
 .inline[data-kind="mark"] {
   background: var(--ss-amber-bg);

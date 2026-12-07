@@ -8,7 +8,7 @@ Keep the interface compact, neutral and uncluttered. The Markdown editor uses So
 
 Use a single root-mounted Softsurface OverlayScrollbars manager for hover-only, layout-neutral scroll thumbs on supported fine-pointer devices. Preserve native scrolling and drag behavior, rounded clipping, the numbered Textarea gutter inset, and native fallbacks for touch and forced colors. Do not add per-component scrollbar implementations or reserved scrollbar gaps.
 
-The studio preview preserves ordinary source line breaks inside paragraphs and blockquotes, while keeping blank-line paragraph separation and the standard Markdown parser's block structure. Preserve explicit hard breaks without doubling them. Do not rewrite the stored or downloaded Markdown or modify registry-owned files for this preview preference.
+The studio preview enables Softsurface Markdown's native `preserveWhitespace` mode to preserve ordinary source line breaks, proportional blank-line spacing across block types, and explicit blockquote depth. Keep the stored and downloaded Markdown unchanged. Do not reintroduce local renderer or spacing overrides for this behavior. Documentation continues to use standard Markdown rendering.
 
 Documentation follows the Softsurface docs reference: sticky header, collapsible grouped sidebar, dedicated article routes, live previews and copyable code, on-page contents, previous/next links, keyboard-accessible search, and a responsive mobile navigation dialog. Keep diagrams and charts in separate categories. Preserve the full text AI guide independently of the article layout.
 

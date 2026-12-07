@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import "../../utilities/focusModality";
 import { useMergedRef } from "../../utilities/useMergedRef";
 import type { ElementProps } from "../../utilities/types";
 import type {

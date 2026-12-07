@@ -54,3 +54,15 @@
   font-size: 0.9em;
   color: var(--ss-muted);
 }
+:global([data-preserve-whitespace]) :is(.item, .task),
+:global([data-preserve-whitespace]) .item > *,
+:global([data-preserve-whitespace]) .taskContent > *,
+:global([data-preserve-whitespace]) .definitions dd > * {
+  margin-block: 0;
+}
+:global([data-preserve-whitespace]) .definitions {
+  gap: 0;
+}
+:global([data-preserve-whitespace]) .definitions dd {
+  margin-block: 0;
+}

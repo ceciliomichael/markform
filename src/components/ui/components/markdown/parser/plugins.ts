@@ -2,6 +2,11 @@ import type { MarkdownHeading, MarkdownExtension } from "../types";
 import { renderDirective } from "./directives";
 import { collectHeadings, walkMarkdown, type MarkdownNode } from "./headings";
 import type { Root, RootContent } from "hast";
+export { sourceQuoteBoundaries } from "./whitespace/normalizeBlockquotes";
+export {
+  preserveSoftBreaks,
+  preserveBlockSpacing,
+} from "./whitespace/preserveWhitespace";
 
 export function namespaceFootnotes(prefix: string) {
   return () => (tree: Root) => {
@@ -36,7 +41,7 @@ export function markdownTransforms(
         const text = first?.children?.[0];
         const match =
           text?.type === "text" &&
-          /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\n|$)/i.exec(
+          /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\r\n|\r|\n|$)/i.exec(
             text.value ?? "",
           );
         if (match && text) {

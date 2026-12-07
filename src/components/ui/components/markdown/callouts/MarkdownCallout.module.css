@@ -11,3 +11,10 @@
 .callout {
   --ss-md-gap: 8px;
 }
+:global([data-preserve-whitespace]) .quote {
+  padding-block: 0;
+}
+:global([data-preserve-whitespace]) .quote > *,
+:global([data-preserve-whitespace]) .callout p + p {
+  margin-block: 0;
+}

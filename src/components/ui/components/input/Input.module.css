@@ -51,7 +51,6 @@ input.field.lg {
 .field:focus {
   outline: none;
   background: var(--ss-field-focus);
-  box-shadow: var(--ss-field-hover-shadow);
 }
 .field[aria-invalid="true"] {
   border-color: var(--ss-red);
@@ -70,6 +69,9 @@ input.field.lg {
 
 .field[readonly]:focus {
   background: var(--ss-panel-2);
+}
+.field[readonly]:focus-visible:where(:not([data-ss-input="pointer"] *)) {
+  background: var(--ss-focus-surface);
 }
 .wrap {
   position: relative;

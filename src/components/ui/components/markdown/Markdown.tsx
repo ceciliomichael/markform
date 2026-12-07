@@ -1,11 +1,18 @@
 "use client";
+import "../../utilities/focusModality";
 import { useId } from "react";
 import ReactMarkdown, { type Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";
 import { cx } from "../../utilities/classes";
-import { markdownTransforms, namespaceFootnotes } from "./parser/plugins";
+import {
+  markdownTransforms,
+  namespaceFootnotes,
+  sourceQuoteBoundaries,
+  preserveSoftBreaks,
+  preserveBlockSpacing,
+} from "./parser/plugins";
 import { markdownRenderers, MarkdownRenderContext } from "./parser/renderers";
 import { safeMarkdownUrl } from "./parser/security";
 import type { MarkdownProps } from "./types";
@@ -21,6 +28,7 @@ export function Markdown({
   content,
   size = "md",
   variant = "default",
+  preserveWhitespace = false,
   components,
   extensions = {},
   codeOptions,
@@ -40,13 +48,20 @@ export function Markdown({
   if (extensions.math !== false) plugins.push(remarkMath);
   const headingPrefix = prefix + "h-";
   const footnotePrefix = prefix + "f-";
+  if (preserveWhitespace) plugins.push(sourceQuoteBoundaries(content));
   plugins.push(markdownTransforms(headingPrefix, extensions));
+  if (preserveWhitespace) plugins.push(preserveSoftBreaks);
+  const rehypePlugins: NonNullable<Options["rehypePlugins"]> = [
+    namespaceFootnotes(footnotePrefix),
+  ];
+  if (preserveWhitespace) rehypePlugins.push(preserveBlockSpacing(content));
   return (
     <div
       {...props}
       className={cx(s.markdown, className)}
       data-size={size}
       data-variant={variant}
+      data-preserve-whitespace={preserveWhitespace || undefined}
     >
       <MarkdownRenderContext.Provider
         value={{
@@ -56,11 +71,12 @@ export function Markdown({
           taskListMode,
           onTaskChange,
           previews,
+          preserveWhitespace,
         }}
       >
         <ReactMarkdown
           remarkPlugins={plugins}
-          rehypePlugins={[namespaceFootnotes(footnotePrefix)]}
+          rehypePlugins={rehypePlugins}
           remarkRehypeOptions={{
             clobberPrefix: footnotePrefix,
             footnoteLabelProperties: { className: ["sr-only"] },

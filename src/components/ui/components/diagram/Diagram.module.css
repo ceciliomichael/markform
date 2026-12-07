@@ -39,6 +39,7 @@
     var(--ss-font);
   font-variant-numeric: tabular-nums;
   color: var(--ss-muted);
+  text-decoration: none;
 }
 .viewport {
   min-width: 0;
@@ -91,10 +92,26 @@
   cursor: grabbing;
   user-select: none;
 }
-.diagram:has(> .viewport:focus-visible) > .header .zoomValue,
-.expanded:has(> .viewport:focus-visible) > .toolbar .zoomValue {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+/* Keep keyboard feedback inside the canvas, away from the toolbar and
+   surface edges. Modifier keys alone must not activate this indicator. */
+@media (forced-colors: none) {
+  .viewport:focus-visible:where(:not([data-ss-input="pointer"] *))::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-start: 10px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ss-muted);
+    z-index: 1;
+    pointer-events: none;
+  }
+  .canvas
+    [data-timeline-task]:focus-visible:where(:not([data-ss-input="pointer"] *))
+    .taskBar {
+    fill-opacity: 0.65;
+  }
 }
 .canvas {
   display: block;
@@ -359,6 +376,9 @@
   overflow: auto;
   font: var(--ss-font-size-control) / 1.55 var(--ss-font-code, monospace);
   color: var(--ss-text);
+}
+.source pre:focus-visible:where(:not([data-ss-input="pointer"] *)) {
+  background: var(--ss-focus-surface);
 }
 .source code {
   font: inherit;

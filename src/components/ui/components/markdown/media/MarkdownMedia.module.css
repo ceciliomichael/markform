@@ -17,11 +17,11 @@
   cursor: zoom-in;
   border-radius: var(--ss-control-radius);
 }
-.imageButton:focus-visible,
-.action:focus-visible {
+.imageButton:focus-visible:where(:not([data-ss-input="pointer"] *)),
+.action:focus-visible:where(:not([data-ss-input="pointer"] *)) {
   background: var(--ss-focus-surface);
 }
-.imageButton:focus-visible .image {
+.imageButton:focus-visible:where(:not([data-ss-input="pointer"] *)) .image {
   opacity: 0.8;
 }
 .figure {
@@ -95,4 +95,20 @@
   color: var(--ss-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* Source-preserving paragraphs treat images as phrasing content. A block
+   image plus an explicit break would otherwise create an extra line box. */
+:global([data-preserve-whitespace]) p .image {
+  display: inline-block;
+  vertical-align: bottom;
+}
+:global([data-preserve-whitespace]) .imagePreview {
+  display: block;
+  width: fit-content;
+}
+:global([data-preserve-whitespace]) .figure {
+  gap: 0;
+}
+:global([data-preserve-whitespace]) .figure > .caption {
+  margin-block-start: 8px;
 }

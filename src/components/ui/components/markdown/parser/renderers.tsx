@@ -84,6 +84,7 @@ type RenderOptions = Pick<
   | "onTaskChange"
   | "previews"
   | "extensions"
+  | "preserveWhitespace"
 >;
 export const MarkdownRenderContext = createContext<RenderOptions>({});
 function flow(children: ReactNode) {
@@ -178,7 +179,10 @@ function renderFence(
       .find((name) => name.startsWith("language-"))
       ?.slice(9) ?? "text";
   const code = codeNode
-    ? textOf(codeNode).replace(/\n$/, "")
+    ? options.preserveWhitespace &&
+      classNames(codeNode).includes("math-display")
+      ? textOf(codeNode)
+      : textOf(codeNode).replace(/\n$/, "")
     : textOf(node).replace(/\n$/, "");
   if (!codeNode) return <pre>{children}</pre>;
   if (language === "math" && options.extensions?.math !== false)
@@ -465,13 +469,17 @@ function renderDirective(
       return options.extensions?.definitions === false ? (
         <div>{label || children}</div>
       ) : (
-        <DefinitionTerm>{label || children}</DefinitionTerm>
+        <DefinitionTerm style={sourceMargin(node)}>
+          {label || children}
+        </DefinitionTerm>
       );
     case "description":
       return options.extensions?.definitions === false ? (
         <div>{children}</div>
       ) : (
-        <DefinitionDescription>{children}</DefinitionDescription>
+        <DefinitionDescription style={sourceMargin(node)}>
+          {children}
+        </DefinitionDescription>
       );
     case "callout":
       return options.extensions?.callouts === false ? (
@@ -486,6 +494,12 @@ function renderDirective(
       );
     default:
       return inline ? <span>{children}</span> : <div>{children}</div>;
+  }
+  function sourceMargin(node: Element | undefined) {
+    const count = Number(field(node, "blank-before"));
+    return count > 0 && Number.isSafeInteger(count)
+      ? { marginBlockStart: count + "lh" }
+      : undefined;
   }
 }
 export const markdownRenderers: Components = {
@@ -546,6 +560,8 @@ export const markdownRenderers: Components = {
         .trim();
       return (
         <MarkdownTaskListItem
+          style={props.style}
+          data-md-blank-before={field(node, "blank-before") || undefined}
           checked={Boolean(checkbox.properties.checked)}
           taskLabel={label}
           onCheckedChange={

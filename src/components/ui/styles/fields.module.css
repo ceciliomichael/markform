@@ -14,16 +14,14 @@
   background: var(--ss-hover);
   box-shadow: none;
 }
-.outline.outline.outline:focus,
-.ghost.ghost.ghost:focus,
 .outline.outline.outline[aria-expanded="true"],
 .ghost.ghost.ghost[aria-expanded="true"] {
   background: var(--ss-field-focus);
   box-shadow: var(--ss-field-hover-shadow);
   outline: none;
 }
-.outline.outline.outline:focus-visible,
-.ghost.ghost.ghost:focus-visible {
+.outline.outline.outline:focus-visible:where(:not([data-ss-input="pointer"] *)),
+.ghost.ghost.ghost:focus-visible:where(:not([data-ss-input="pointer"] *)) {
   outline: none;
   background: var(--ss-focus-surface);
 }
@@ -31,7 +29,6 @@
 .ghost.ghost.ghost:is(input, textarea):focus {
   outline: none;
   background: var(--ss-field-focus);
-  box-shadow: var(--ss-field-hover-shadow);
 }
 .outline.outline.outline[aria-invalid="true"],
 .ghost.ghost.ghost[aria-invalid="true"] {

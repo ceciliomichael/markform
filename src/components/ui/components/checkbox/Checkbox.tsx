@@ -1,4 +1,5 @@
 "use client";
+import "../../utilities/focusModality";
 import type { ElementProps } from "../../utilities/types";
 import s from "./Checkbox.module.css";
 export interface CheckboxProps extends ElementProps<"input", "type"> {

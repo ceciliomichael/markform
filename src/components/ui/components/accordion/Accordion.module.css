@@ -28,7 +28,7 @@
   text-align: start;
   border-radius: var(--ss-group-radius, 10px);
 }
-.trigger:focus-visible {
+.trigger:focus-visible:where(:not([data-ss-input="pointer"] *)) {
   background: var(--ss-focus-surface);
 }
 .chevron {
