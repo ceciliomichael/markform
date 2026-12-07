@@ -1,8 +1,31 @@
 # Markform
 
-**Write ideas. Render clarity.**
+Markform is a browser-based editor for creating diagrams, charts, and Markdown documents from text. Write on the left and see the result on the right.
 
-A local-first Markdown editor with a live Softsurface UI diagram preview. Create diagrams manually or copy the AI instructions into an external agent and paste its generated Markdown.
+Instead of drawing boxes and connecting arrows manually, you can describe a workflow, generate its Markdown with an AI assistant, and refine it directly in Markform.
+
+## What you can create
+
+- Flowcharts, sequence diagrams, use-case diagrams, and activity diagrams.
+- Class diagrams, database models, state diagrams, deployment diagrams, and mind maps.
+- Gantt charts, bar charts, line charts, pie charts, and other data visualizations.
+- Documents that combine diagrams with headings, tables, notes, and other Markdown content.
+
+## Using Markform
+
+Start with one of the built-in examples or write your own Markdown. The preview updates as you edit. Expand any diagram to inspect it, zoom in, or copy it as an image for a report or presentation.
+
+To create a diagram with AI:
+
+1. Open **AI instructions** and select **Copy AI instructions**.
+2. Paste the instructions into your preferred AI assistant and describe what you want to create.
+3. Copy the generated Markdown into Markform and make any necessary changes.
+
+Markform has a searchable documentation guide if you prefer to write diagrams yourself.
+
+## Your work stays yours
+
+The current document is saved in your browser. You can import and download Markdown files whenever you need to keep or share a copy. Markform does not require an account or a built-in AI service.
 
 ## Run locally
 
@@ -11,22 +34,6 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:3000. The editor uses the native numbered Softsurface Textarea, with browser undo/redo, find and replace, and automatic indentation. The searchable library includes 33 presets across nine diagram and fifteen chart families. Each rendered diagram has its own native zoom, pan, expand and image-copy controls.
+Open [localhost:3000](http://localhost:3000).
 
-Documents and the selected theme are stored in the current browser. Download Markdown to keep a portable copy. No account or AI API is required. External Markdown media can initiate browser network requests.
-
-## Agent resources
-
-- `/llms.txt`: concise agent entry point
-- `/llms-full.txt`: full syntax guide and examples
-- `/docs`: searchable documentation with grouped navigation, live examples, and dedicated topic pages for nine diagram families and fifteen chart families
-
-## Verify
-
-```sh
-pnpm lint
-pnpm exec tsc --noEmit
-pnpm build
-```
-
-Softsurface components are copied into `src/components/ui` using the source-copy CLI (current registry release: 0.1.20). The native Diagram viewer provides full-viewport expansion and free panning. The overlay manager is mounted once at the application root. Native scrollbars remain available for touch and forced-colors modes.
+Built with Softsurface UI.
