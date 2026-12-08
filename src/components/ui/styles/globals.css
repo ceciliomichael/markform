@@ -15,8 +15,8 @@
 :where(button, input, select, textarea) {
   font: inherit;
 }
-/* Never introduce a focus-only outline or shadow. Use surface feedback
-   instead; keep the existing elevation and geometry intact. */
+/* Only keyboard navigation enables ordinary focus feedback. Browsers can
+   otherwise match :focus-visible after a pointer interaction and any key. */
 :where(:focus) {
   outline: none;
 }
@@ -24,14 +24,10 @@
     button:focus-visible,
     select:focus-visible,
     summary:focus-visible,
-    [role="button"]:focus-visible
-  ) {
+    [role="button"]:focus-visible,
+    a[href]:focus-visible
+  ):where(:not([data-ss-input="pointer"] *)) {
   background-color: var(--ss-focus-surface);
-}
-:where(a:focus-visible) {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
 }
 ::selection {
   background: var(--ss-selected);

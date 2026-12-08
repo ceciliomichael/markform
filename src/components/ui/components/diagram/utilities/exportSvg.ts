@@ -81,3 +81,42 @@ export async function copyDiagramImage(svg: SVGSVGElement) {
   const png = diagramPng(svg);
   await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
 }
+
+function imageFilename(title: string) {
+  let name = Array.from(title)
+    .map((character) =>
+      character.charCodeAt(0) < 32 || '<>:"/\\|?*'.includes(character)
+        ? "-"
+        : character,
+    )
+    .join("")
+    .trim()
+    .replace(/\.png$/i, "")
+    .replace(/[. ]+$/g, "");
+  name = Array.from(name)
+    .slice(0, 120)
+    .join("")
+    .replace(/[. ]+$/g, "");
+  if (!name || !/[\p{L}\p{N}]/u.test(name)) name = "diagram";
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name)) {
+    name = "_" + name;
+  }
+  return name + ".png";
+}
+
+export async function saveDiagramImage(svg: SVGSVGElement, title: string) {
+  const png = await diagramPng(svg);
+  const url = URL.createObjectURL(png);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = imageFilename(title);
+  link.hidden = true;
+  document.body.append(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+    // Give the browser time to consume the download URL.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}

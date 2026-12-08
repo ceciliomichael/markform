@@ -139,3 +139,70 @@
   height: 100%;
   display: block;
 }
+
+.start {
+  justify-content: flex-start;
+  text-align: start;
+}
+
+.end {
+  justify-content: flex-end;
+  text-align: end;
+}
+
+.managed {
+  white-space: normal;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  gap: 3px;
+  text-align: inherit;
+}
+
+.start.descriptive .content {
+  flex: 1 1 auto;
+}
+
+.primaryLabel,
+.description {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wrap .primaryLabel,
+.wrap .description {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.descriptive .primaryLabel {
+  font-weight: var(--ss-weight-strong);
+}
+
+.description {
+  color: var(--ss-muted);
+  font-size: var(--ss-font-size-small);
+  line-height: var(--ss-line-small);
+  font-weight: var(--ss-weight-regular);
+}
+
+.primary .description {
+  color: color-mix(in srgb, currentColor 90%, transparent);
+}
+
+.link.descriptive {
+  text-decoration: none;
+}
+
+.link.descriptive .primaryLabel {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

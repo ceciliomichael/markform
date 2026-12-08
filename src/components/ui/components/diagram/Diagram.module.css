@@ -326,9 +326,14 @@
   overflow: hidden;
 }
 .expandedDialog > div > header {
-  flex: none;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--ss-line);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .expandedDialog > div > header + div {
   display: flex;
@@ -348,6 +353,10 @@
   flex: none;
   padding: 6px 12px;
   border-bottom: 1px solid var(--ss-line);
+}
+.closeAction {
+  margin-inline-start: auto;
+  display: flex;
 }
 .expanded .viewport {
   flex: 1 1 0;

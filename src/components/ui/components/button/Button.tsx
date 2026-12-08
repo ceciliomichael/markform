@@ -5,6 +5,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
   type Ref,
+  useId,
 } from "react";
 import type { ControlSize } from "../../utilities/types";
 import { cx } from "../../utilities/classes";
@@ -20,6 +21,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: ControlSize;
   leadingIcon?: ReactNode;
   trailingIcon?: ReactNode;
+  description?: ReactNode;
+  align?: "start" | "center" | "end";
+  wrap?: boolean;
   ref?: Ref<HTMLButtonElement>;
 }
 export function Button({
@@ -30,30 +34,85 @@ export function Button({
   children,
   leadingIcon,
   trailingIcon,
+  description,
+  align = "center",
+  wrap,
   ...props
 }: ButtonProps) {
+  const id = useId();
+  const hasDescription = description != null && description !== false;
+  const shouldWrap = wrap ?? hasDescription;
+  const managedContent = hasDescription || shouldWrap;
+  const labelId = id + "-label";
+  const descriptionId = id + "-description";
+  const describedBy = hasDescription
+    ? [props["aria-describedby"], descriptionId].filter(Boolean).join(" ")
+    : props["aria-describedby"];
+  const labelledBy =
+    hasDescription && !props["aria-label"]
+      ? (props["aria-labelledby"] ?? labelId)
+      : props["aria-labelledby"];
+
   return (
     <button
       type={type}
-      className={cx(s.button, s[variant], s[size], className)}
+      className={cx(
+        s.button,
+        s[variant],
+        s[size],
+        align !== "center" && s[align],
+        managedContent && s.managed,
+        hasDescription && s.descriptive,
+        shouldWrap && s.wrap,
+        className,
+      )}
       {...props}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
     >
       {leadingIcon && (
         <span className={s.slot} aria-hidden="true">
           {leadingIcon}
         </span>
       )}
-      {Children.map(children, (child) =>
-        typeof child === "string" || typeof child === "number" ? (
+      {managedContent ? (
+        <span className={s.content}>
           <span
-            className={s.label}
-            title={typeof child === "string" ? child : undefined}
+            id={hasDescription ? labelId : undefined}
+            className={s.primaryLabel}
+            title={
+              !shouldWrap && typeof children === "string" ? children : undefined
+            }
           >
-            {child}
+            {children}
           </span>
-        ) : (
-          child
-        ),
+          {hasDescription && (
+            <span
+              id={descriptionId}
+              className={s.description}
+              title={
+                !shouldWrap && typeof description === "string"
+                  ? description
+                  : undefined
+              }
+            >
+              {description}
+            </span>
+          )}
+        </span>
+      ) : (
+        Children.map(children, (child) =>
+          typeof child === "string" || typeof child === "number" ? (
+            <span
+              className={s.label}
+              title={typeof child === "string" ? child : undefined}
+            >
+              {child}
+            </span>
+          ) : (
+            child
+          ),
+        )
       )}
       {trailingIcon && (
         <span className={s.slot} aria-hidden="true">
@@ -64,7 +123,15 @@ export function Button({
   );
 }
 export interface IconButtonProps
-  extends Omit<ButtonProps, "leadingIcon" | "trailingIcon" | "children"> {
+  extends Omit<
+    ButtonProps,
+    | "leadingIcon"
+    | "trailingIcon"
+    | "children"
+    | "description"
+    | "align"
+    | "wrap"
+  > {
   label: string;
   children: ReactNode;
 }
@@ -75,7 +142,14 @@ export function IconButton({
   ...props
 }: IconButtonProps) {
   return (
-    <Button aria-label={label} className={cx(s.icon, className)} {...props}>
+    <Button
+      aria-label={label}
+      className={cx(s.icon, className)}
+      {...props}
+      description={undefined}
+      align="center"
+      wrap={false}
+    >
       {children}
     </Button>
   );

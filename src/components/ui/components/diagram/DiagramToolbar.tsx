@@ -2,6 +2,7 @@ import { useState } from "react";
 import { IconButton, Button } from "../button/Button";
 import { Tooltip } from "../tooltip/Tooltip";
 import type { ElementProps } from "../../utilities/types";
+import { CloseIcon } from "../../utilities/CloseIcon";
 import s from "./Diagram.module.css";
 export interface DiagramToolbarProps extends ElementProps<"div", "children"> {
   zoom: number;
@@ -9,6 +10,8 @@ export interface DiagramToolbarProps extends ElementProps<"div", "children"> {
   onFit: () => void;
   onReset?: () => void;
   onExport: () => void | Promise<void>;
+  onSave?: () => void | Promise<void>;
+  onClose?: () => void;
   onExpand?: () => void;
   onSource?: () => void;
   showingSource?: boolean;
@@ -20,6 +23,8 @@ export function DiagramToolbar({
   onFit,
   onReset,
   onExport,
+  onSave,
+  onClose,
   onExpand,
   onSource,
   showingSource,
@@ -29,6 +34,18 @@ export function DiagramToolbar({
   const [copyStatus, setCopyStatus] = useState<
     "idle" | "copying" | "copied" | "error"
   >("idle");
+  const [saveStatus, setSaveStatus] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+  const saveLabel =
+    saveStatus === "saving"
+      ? "Saving image"
+      : saveStatus === "saved"
+        ? "Save image again"
+        : saveStatus === "error"
+          ? "Save unavailable; retry"
+          : "Save image";
+  const exporting = copyStatus === "copying" || saveStatus === "saving";
   const copyLabel =
     copyStatus === "copied"
       ? "Image copied"
@@ -133,7 +150,7 @@ export function DiagramToolbar({
           label={copyLabel}
           size="sm"
           variant="ghost"
-          disabled={disabled || copyStatus === "copying"}
+          disabled={disabled || exporting}
           onClick={async () => {
             setCopyStatus("copying");
             try {
@@ -169,6 +186,37 @@ export function DiagramToolbar({
           </svg>
         </IconButton>
       </Tooltip>
+      {onSave && (
+        <Tooltip content={saveLabel}>
+          <IconButton
+            label={saveLabel}
+            size="sm"
+            variant="ghost"
+            disabled={disabled || exporting}
+            onClick={async () => {
+              setSaveStatus("saving");
+              try {
+                await onSave();
+                setSaveStatus("saved");
+              } catch {
+                setSaveStatus("error");
+              }
+            }}
+          >
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="var(--ss-stroke-width, 1.5px)"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M8 2v8m-3-3 3 3 3-3M2 11v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2" />
+            </svg>
+          </IconButton>
+        </Tooltip>
+      )}
       {onExpand && (
         <Tooltip content="Expand diagram">
           <IconButton
@@ -188,6 +236,20 @@ export function DiagramToolbar({
             </svg>
           </IconButton>
         </Tooltip>
+      )}
+      {onClose && (
+        <div className={s.closeAction}>
+          <Tooltip content="Close expanded diagram">
+            <IconButton
+              label="Close dialog"
+              size="sm"
+              variant="ghost"
+              onClick={onClose}
+            >
+              <CloseIcon />
+            </IconButton>
+          </Tooltip>
+        </div>
       )}
     </div>
   );

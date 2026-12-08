@@ -13,7 +13,7 @@ Instead of drawing boxes and connecting arrows manually, you can describe a work
 
 ## Using Markform
 
-Start with one of the built-in examples or write your own Markdown. The preview updates as you edit. Expand any diagram to inspect it, zoom in, or copy it as an image for a report or presentation.
+Start with one of the built-in examples or write your own Markdown. The preview updates as you edit. Expand any diagram to inspect it, zoom in, or copy or save it as a PNG image for a report or presentation.
 
 To create a diagram with AI:
 

@@ -16,7 +16,7 @@ import { layoutSequence } from "./layout/sequenceLayout";
 import { DiagramViewport } from "./viewer/DiagramViewport";
 import type { ZoomMode } from "./viewer/viewportGeometry";
 import { DiagramToolbar } from "./DiagramToolbar";
-import { copyDiagramImage } from "./utilities/exportSvg";
+import { copyDiagramImage, saveDiagramImage } from "./utilities/exportSvg";
 import type { DiagramData, DiagramLayout, DiagramTextMetrics } from "./types";
 import {
   isExtendedKind,
@@ -128,7 +128,7 @@ export function DiagramSource({
 export function Diagram({
   source,
   data,
-  title = "Diagram",
+  title,
   showSource = true,
   chartOptions,
   className,
@@ -199,7 +199,7 @@ export function Diagram({
       };
     }
   }, [source, data, metrics, chartOptions]);
-  const effectiveTitle = result.model?.title ?? title;
+  const effectiveTitle = result.model?.title ?? title ?? "Diagram";
   const sourceText =
     source ??
     (data?.extendedChart
@@ -215,10 +215,14 @@ export function Diagram({
           2,
         )
       : JSON.stringify(data, null, 2));
-  async function copyImage(isExpanded: boolean) {
+  async function exportImage(isExpanded: boolean, save = false) {
     const element = isExpanded ? expandedSvg.current : svg.current;
     if (!element) throw new Error("Diagram unavailable.");
-    await copyDiagramImage(element);
+    if (save) {
+      await saveDiagramImage(element, result.model?.title ?? title ?? "");
+    } else {
+      await copyDiagramImage(element);
+    }
   }
   function viewer(isExpanded = false) {
     if (!result.model)
@@ -258,7 +262,9 @@ export function Diagram({
           changeZoom(isExpanded ? "fit" : "auto");
           recenter((value) => value + 1);
         }}
-        onExport={() => copyImage(isExpanded)}
+        onExport={() => exportImage(isExpanded)}
+        onSave={() => exportImage(isExpanded, true)}
+        onClose={isExpanded ? () => setExpanded(false) : undefined}
         onExpand={
           isExpanded
             ? undefined
@@ -290,6 +296,7 @@ export function Diagram({
       {(result.model || !sourceView) && viewer()}
       <Dialog
         title={effectiveTitle}
+        hideClose
         size="full"
         className={s.expandedDialog}
         open={expanded}
