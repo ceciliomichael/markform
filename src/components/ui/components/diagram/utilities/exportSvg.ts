@@ -82,7 +82,7 @@ export async function copyDiagramImage(svg: SVGSVGElement) {
   await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
 }
 
-function imageFilename(title: string) {
+export function sanitizeImageFilename(title: string) {
   let name = Array.from(title)
     .map((character) =>
       character.charCodeAt(0) < 32 || '<>:"/\\|?*'.includes(character)
@@ -109,7 +109,7 @@ export async function saveDiagramImage(svg: SVGSVGElement, title: string) {
   const url = URL.createObjectURL(png);
   const link = document.createElement("a");
   link.href = url;
-  link.download = imageFilename(title);
+  link.download = sanitizeImageFilename(title);
   link.hidden = true;
   document.body.append(link);
   try {

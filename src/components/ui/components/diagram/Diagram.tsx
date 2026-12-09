@@ -1,33 +1,41 @@
 "use client";
 import "../../utilities/focusModality";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Card } from "../card/Card";
-import { Dialog } from "../dialog/Dialog";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { cx } from "../../utilities/classes";
+import type { ElementProps } from "../../utilities/types";
+import { useMergedRef } from "../../utilities/useMergedRef";
 import { Alert } from "../alert/Alert";
 import { Button } from "../button/Button";
-import { cx } from "../../utilities/classes";
-import { useMergedRef } from "../../utilities/useMergedRef";
-import type { ElementProps } from "../../utilities/types";
-import { parseDiagram } from "./parser/parseDiagram";
-import { validateData } from "./parser/validation";
-import { createTextMetrics } from "./layout/textMetrics";
+import { Card } from "../card/Card";
+import {
+  type ExtendedChartKind,
+  isExtendedKind,
+} from "../charts/internal/chartModels";
+import { Dialog } from "../dialog/Dialog";
+import s from "./Diagram.module.css";
+import { DiagramGalleryNavigation, useDiagramGallery } from "./DiagramGallery";
+import galleryStyles from "./DiagramGallery.module.css";
+import {
+  type DiagramImageFilename,
+  DiagramSaveDialog,
+  resolveImageFilename,
+} from "./DiagramSaveDialog";
+import { DiagramToolbar } from "./DiagramToolbar";
 import { layoutGraph } from "./layout/graphLayout";
 import { layoutSequence } from "./layout/sequenceLayout";
+import { createTextMetrics } from "./layout/textMetrics";
+import { parseDiagram } from "./parser/parseDiagram";
+import { validateData } from "./parser/validation";
+import type { DiagramData, DiagramLayout, DiagramTextMetrics } from "./types";
+import { copyDiagramImage, saveDiagramImage } from "./utilities/exportSvg";
 import { DiagramViewport } from "./viewer/DiagramViewport";
 import type { ZoomMode } from "./viewer/viewportGeometry";
-import { DiagramToolbar } from "./DiagramToolbar";
-import { DiagramSaveDialog, timestampedImageFilename } from "./DiagramSaveDialog";
-import { copyDiagramImage, saveDiagramImage } from "./utilities/exportSvg";
-import type { DiagramData, DiagramLayout, DiagramTextMetrics } from "./types";
-import {
-  isExtendedKind,
-  type ExtendedChartKind,
-} from "../charts/internal/chartModels";
-import s from "./Diagram.module.css";
 
 export type DiagramProps = Omit<ElementProps<"div">, "children"> & {
   title?: string;
   showSource?: boolean;
+  /** Override the suggested PNG filename; the callback runs when Save image opens. */
+  imageFilename?: DiagramImageFilename;
   chartOptions?: {
     kind: "xy" | "pie" | "gantt" | ExtendedChartKind;
     palette?: readonly string[];
@@ -131,6 +139,7 @@ export function Diagram({
   data,
   title,
   showSource = true,
+  imageFilename,
   chartOptions,
   className,
   ref,
@@ -141,6 +150,10 @@ export function Diagram({
   const svg = useRef<SVGSVGElement>(null);
   const expandedSvg = useRef<SVGSVGElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const galleryId = useId();
+  const [selectedDiagramId, setSelectedDiagramId] = useState<string | null>(
+    null,
+  );
   const [sourceView, setSourceView] = useState(false);
   const [zoom, setZoom] = useState<ZoomMode>("auto");
   const [resolvedZoom, setResolvedZoom] = useState(1);
@@ -148,7 +161,10 @@ export function Diagram({
   const [expandedZoom, setExpandedZoom] = useState<ZoomMode>("fit");
   const [expandedResolvedZoom, setExpandedResolvedZoom] = useState(1);
   const [expandedResetKey, setExpandedResetKey] = useState(0);
-  const [saveRequest, setSaveRequest] = useState<{ expanded: boolean; filename: string } | null>(null);
+  const [saveRequest, setSaveRequest] = useState<{
+    expanded: boolean;
+    filename: string;
+  } | null>(null);
   const metrics = useMetrics(root);
   const result = useMemo(() => {
     try {
@@ -202,6 +218,45 @@ export function Diagram({
     }
   }, [source, data, metrics, chartOptions]);
   const effectiveTitle = result.model?.title ?? title ?? "Diagram";
+  const galleryEntry = useMemo(
+    () =>
+      result.model
+        ? {
+            id: galleryId,
+            model: result.model,
+            layout: result.layout,
+            metrics,
+            title: effectiveTitle,
+            imageFilename,
+          }
+        : null,
+    [
+      galleryId,
+      result.model,
+      result.layout,
+      metrics,
+      effectiveTitle,
+      imageFilename,
+    ],
+  );
+  const gallery = useDiagramGallery(galleryEntry, root);
+  const galleryEntries = gallery?.entries;
+  const expandedEntry =
+    galleryEntries?.find(
+      (entry) => entry.id === (selectedDiagramId ?? galleryId),
+    ) ??
+    galleryEntry ??
+    galleryEntries?.[0];
+  function selectExpandedDiagram(id: string) {
+    setSelectedDiagramId(id);
+    setExpandedZoom("fit");
+    setExpandedResolvedZoom(1);
+    setExpandedResetKey((value) => value + 1);
+  }
+  function changeExpanded(open: boolean) {
+    if (!open) setSelectedDiagramId(null);
+    setExpanded(open);
+  }
   const sourceText =
     source ??
     (data?.extendedChart
@@ -223,7 +278,8 @@ export function Diagram({
     await copyDiagramImage(element);
   }
   function viewer(isExpanded = false) {
-    if (!result.model)
+    const entry = isExpanded ? expandedEntry : galleryEntry;
+    if (!entry)
       return (
         <Alert title="Unable to render diagram" tone="warning" role="note">
           {result.error}
@@ -231,10 +287,11 @@ export function Diagram({
       );
     return (
       <DiagramViewport
-        data={result.model}
-        layout={result.layout}
-        metrics={metrics}
-        title={effectiveTitle}
+        key={"viewport-" + entry.id}
+        data={entry.model}
+        layout={entry.layout}
+        metrics={entry.metrics}
+        title={entry.title}
         zoom={isExpanded ? expandedZoom : zoom}
         onZoomChange={isExpanded ? setExpandedZoom : setZoom}
         onResolvedZoom={isExpanded ? setExpandedResolvedZoom : setResolvedZoom}
@@ -250,6 +307,7 @@ export function Diagram({
     const recenter = isExpanded ? setExpandedResetKey : setResetKey;
     return (
       <DiagramToolbar
+        key={"toolbar-" + (isExpanded ? expandedEntry?.id : galleryId)}
         zoom={isExpanded ? expandedResolvedZoom : resolvedZoom}
         onZoomChange={changeZoom}
         onFit={() => {
@@ -257,17 +315,23 @@ export function Diagram({
           recenter((value) => value + 1);
         }}
         onExport={() => exportImage(isExpanded)}
-        onSave={() => setSaveRequest({ expanded: isExpanded, filename: timestampedImageFilename(result.model?.kind) })}
-        onClose={isExpanded ? () => setExpanded(false) : undefined}
+        onSave={() => {
+          const entry = isExpanded ? expandedEntry : galleryEntry;
+          if (!entry) return;
+          const filename = resolveImageFilename(
+            entry.model,
+            entry.imageFilename ?? gallery?.imageFilename,
+          );
+          setSaveRequest({ expanded: isExpanded, filename });
+        }}
+        onClose={isExpanded ? () => changeExpanded(false) : undefined}
         onExpand={
           isExpanded
             ? undefined
             : () => {
                 setSourceView(false);
-                setExpandedZoom("fit");
-                setExpandedResolvedZoom(1);
-                setExpandedResetKey((value) => value + 1);
-                setExpanded(true);
+                selectExpandedDiagram(galleryId);
+                changeExpanded(true);
               }
         }
         onSource={
@@ -276,7 +340,7 @@ export function Diagram({
             : undefined
         }
         showingSource={sourceView}
-        disabled={!result.model || sourceView}
+        disabled={isExpanded ? !expandedEntry : !result.model || sourceView}
       />
     );
   }
@@ -289,17 +353,24 @@ export function Diagram({
       {sourceView && <DiagramSource source={sourceText} />}
       {(result.model || !sourceView) && viewer()}
       <Dialog
-        title={effectiveTitle}
+        title={expandedEntry?.title ?? effectiveTitle}
         hideClose
         size="full"
         className={s.expandedDialog}
         open={expanded}
-        onOpenChange={setExpanded}
+        onOpenChange={changeExpanded}
       >
         {expanded && (
-          <div className={s.expanded}>
+          <div className={cx(s.expanded, galleryStyles.host)}>
             {toolbar(true)}
             {viewer(true)}
+            {galleryEntries && expandedEntry && (
+              <DiagramGalleryNavigation
+                entries={galleryEntries}
+                activeId={expandedEntry.id}
+                onSelect={selectExpandedDiagram}
+              />
+            )}
           </div>
         )}
       </Dialog>
@@ -307,7 +378,9 @@ export function Diagram({
         filename={saveRequest?.filename ?? null}
         onClose={() => setSaveRequest(null)}
         onSave={async (filename) => {
-          const element = saveRequest?.expanded ? expandedSvg.current : svg.current;
+          const element = saveRequest?.expanded
+            ? expandedSvg.current
+            : svg.current;
           if (!element) throw new Error("Diagram unavailable.");
           await saveDiagramImage(element, filename);
         }}
@@ -319,25 +392,27 @@ export type DiagramPreviewProps = DiagramProps;
 export function DiagramPreview(props: DiagramPreviewProps) {
   return <Diagram {...props} />;
 }
-export type {
-  DiagramData,
-  DiagramStyle,
-  DiagramNodeData,
-  DiagramEdgeData,
-  DiagramGroupData,
-  DiagramLayout,
-  DiagramTextMetrics,
-  NodeType,
-  Direction,
-} from "./types";
-export { parseDiagram } from "./parser/parseDiagram";
+export * from "./DiagramCanvas";
+export { DiagramGallery, type DiagramGalleryProps } from "./DiagramGallery";
+export type { DiagramImageFilename } from "./DiagramSaveDialog";
+export * from "./DiagramToolbar";
+export * from "./edges/DiagramEdge";
+export * from "./edges/DiagramEdgeLabel";
 export { layoutGraph } from "./layout/graphLayout";
 export { createTextMetrics } from "./layout/textMetrics";
-export * from "./DiagramCanvas";
-export * from "./DiagramToolbar";
+export * from "./nodes/DiagramGroup";
 export * from "./nodes/DiagramNode";
 export * from "./nodes/FlowchartNodes";
 export * from "./nodes/UMLNodes";
-export * from "./nodes/DiagramGroup";
-export * from "./edges/DiagramEdge";
-export * from "./edges/DiagramEdgeLabel";
+export { parseDiagram } from "./parser/parseDiagram";
+export type {
+  DiagramData,
+  DiagramEdgeData,
+  DiagramGroupData,
+  DiagramLayout,
+  DiagramNodeData,
+  DiagramStyle,
+  DiagramTextMetrics,
+  Direction,
+  NodeType,
+} from "./types";

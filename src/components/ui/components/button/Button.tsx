@@ -1,14 +1,14 @@
 "use client";
 import "../../utilities/focusModality";
 import {
-  Children,
   type ButtonHTMLAttributes,
+  Children,
   type ReactNode,
   type Ref,
   useId,
 } from "react";
-import type { ControlSize } from "../../utilities/types";
 import { cx } from "../../utilities/classes";
+import type { ControlSize } from "../../utilities/types";
 import s from "./Button.module.css";
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?:
@@ -133,10 +133,13 @@ export interface IconButtonProps
     | "wrap"
   > {
   label: string;
+  /** Circle preserves the square target size while rounding all visual states. */
+  shape?: "default" | "circle";
   children: ReactNode;
 }
 export function IconButton({
   label,
+  shape = "default",
   children,
   className,
   ...props
@@ -144,7 +147,8 @@ export function IconButton({
   return (
     <Button
       aria-label={label}
-      className={cx(s.icon, className)}
+      className={cx(s.icon, shape === "circle" && s.circle, className)}
+      data-shape={shape}
       {...props}
       description={undefined}
       align="center"

@@ -4,8 +4,11 @@ import { useId, useState } from "react";
 import { Button } from "../button/Button";
 import { Dialog } from "../dialog/Dialog";
 import { Input } from "../input/Input";
-import type { DiagramKind } from "./types";
 import s from "./DiagramSaveDialog.module.css";
+import type { DiagramData, DiagramKind } from "./types";
+import { sanitizeImageFilename } from "./utilities/exportSvg";
+
+export type DiagramImageFilename = string | ((diagram: DiagramData) => string);
 
 const filenameTypes: Partial<Record<DiagramKind, string>> = {
   flowchart: "flowchart",
@@ -20,23 +23,41 @@ const filenameTypes: Partial<Record<DiagramKind, string>> = {
   mindmap: "mindmap",
 };
 
-export function timestampedImageFilename(kind: DiagramKind = "flowchart", now = new Date()) {
+export function timestampedImageFilename(
+  kind: DiagramKind = "flowchart",
+  now = new Date(),
+) {
   const pad = (value: number) => String(value).padStart(2, "0");
-  const date = String(now.getFullYear()) + pad(now.getMonth() + 1) + pad(now.getDate());
-  const time = pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+  const date =
+    String(now.getFullYear()) + pad(now.getMonth() + 1) + pad(now.getDate());
+  const time =
+    pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
   const type = filenameTypes[kind] ?? kind + "_chart";
   return date + "_" + time + "_" + type + ".png";
+}
+
+export function resolveImageFilename(
+  diagram: DiagramData,
+  filename?: DiagramImageFilename,
+) {
+  const suggestion =
+    typeof filename === "function" ? filename(diagram) : filename;
+  return sanitizeImageFilename(
+    suggestion?.trim() || timestampedImageFilename(diagram.kind),
+  );
+}
+
+export interface DiagramSaveDialogProps {
+  filename: string | null;
+  onClose: () => void;
+  onSave: (filename: string) => Promise<void>;
 }
 
 export function DiagramSaveDialog({
   filename,
   onClose,
   onSave,
-}: {
-  filename: string | null;
-  onClose: () => void;
-  onSave: (filename: string) => Promise<void>;
-}) {
+}: DiagramSaveDialogProps) {
   const id = useId();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,7 +94,9 @@ export function DiagramSaveDialog({
       className={s.dialog}
       actions={
         <>
-          <Button variant="ghost" disabled={busy} onClick={close}>Cancel</Button>
+          <Button variant="ghost" disabled={busy} onClick={close}>
+            Cancel
+          </Button>
           <Button variant="primary" type="submit" form={id} disabled={busy}>
             {busy ? "Saving…" : "Save image"}
           </Button>
@@ -100,7 +123,11 @@ export function DiagramSaveDialog({
           disabled={busy}
           maxLength={124}
         />
-        {error && <p role="alert" className={s.error}>Unable to save image. Try again.</p>}
+        {error && (
+          <p role="alert" className={s.error}>
+            Unable to save image. Try again.
+          </p>
+        )}
       </form>
     </Dialog>
   );

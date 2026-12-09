@@ -89,6 +89,9 @@
   padding: 0;
   flex: none;
 }
+.icon.circle {
+  border-radius: 50%;
+}
 
 .button {
   min-width: 0;
