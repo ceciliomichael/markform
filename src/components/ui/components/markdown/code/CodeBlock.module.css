@@ -1,5 +1,4 @@
 .block {
-  --ss-code-surface: var(--ss-panel);
   min-width: 0;
   max-width: 100%;
   position: relative;
@@ -8,9 +7,6 @@
   border: 1px solid var(--ss-line);
   overflow: hidden;
   font-family: var(--ss-font);
-}
-:global([data-theme="dark"]) .block {
-  --ss-code-surface: var(--ss-panel-2);
 }
 .header {
   min-height: 36px;
@@ -63,13 +59,13 @@
 }
 .pre {
   margin: 0;
-  padding: 6px 0;
+  padding: var(--ss-code-padding-block) 0;
   overflow: auto;
   color: var(--ss-text);
   background: var(--ss-code-surface);
   font:
-    var(--ss-weight-regular) var(--ss-font-size-control) / 1.55
-    var(--ss-font-code, monospace);
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-code-line-height) var(--ss-font-code, monospace);
 }
 .pre:focus-visible:where(:not([data-ss-input="pointer"] *)) {
   background: color-mix(in srgb, var(--ss-code-surface), var(--ss-text) 8%);
@@ -83,9 +79,9 @@
 .line {
   display: flex;
   align-items: baseline;
-  gap: 12px;
-  padding-inline: 14px;
-  min-height: 1.55em;
+  gap: var(--ss-code-line-gap);
+  padding-inline: var(--ss-code-padding-inline);
+  min-height: calc(1em * var(--ss-code-line-height));
 }
 .number {
   flex: none;

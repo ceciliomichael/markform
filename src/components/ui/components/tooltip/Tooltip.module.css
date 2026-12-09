@@ -10,19 +10,12 @@
 }
 .tip {
   composes: layer from "../../styles/floating.module.css";
+  composes: surface from "./TooltipSurface.module.css";
   position: absolute;
   bottom: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
   z-index: var(--ss-z-tooltip);
-  white-space: nowrap;
-  max-width: 240px;
-  padding: 7px 10px;
-  border-radius: var(--ss-control-radius, 8px);
-  background: var(--ss-panel);
-  color: var(--ss-text);
-  box-shadow: var(--ss-floating-shadow);
-  font: var(--ss-weight-regular) 12px / var(--ss-line-body) var(--ss-font);
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
@@ -30,6 +23,9 @@
 .wrap[data-open="true"] .tip {
   visibility: visible;
   opacity: 1;
+}
+.wrap[data-open="false"] .tip {
+  display: none;
 }
 .wrap .tip[data-ss-floating][popover] {
   transform: none;
@@ -39,12 +35,6 @@
   max-width: min(240px, var(--ss-floating-width, calc(100vw - 16px)));
 }
 
-.tip {
-  white-space: normal;
-  width: max-content;
-  max-width: min(240px, calc(100vw - 32px));
-  overflow-wrap: anywhere;
-}
 .tip:not([data-ss-floating])[data-side="bottom"] {
   top: calc(100% + 8px);
   bottom: auto;

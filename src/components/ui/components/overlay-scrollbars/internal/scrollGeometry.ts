@@ -198,18 +198,15 @@ export function readThumb(
     : target.scrollLeft + (rtl ? range : 0);
   const scale = vertical ? scaleY : scaleX;
   const crossSize = thickness * (vertical ? scaleX : scaleY);
-  // Only real occupied space (gutter, resize handle, or the other thumb)
+  // Only real occupied space (resize handle or the other thumb)
   // shortens a track. Rounded corners clip the paint rather than its travel.
-  const codeInset = vertical
-    ? 0
-    : px(style.getPropertyValue("--ss-numbered-scrollbar-inset"));
   const reserveCorner =
     !vertical && scrollable(target, "vertical") ? thickness : 0;
   const resizeInset =
     target instanceof HTMLTextAreaElement && style.resize !== "none" ? 14 : 0;
   const start = Math.max(
     vertical ? visible.top : visible.left,
-    (vertical ? box.top : box.left) + codeInset * scale,
+    vertical ? box.top : box.left,
   );
   const end = Math.min(
     vertical ? visible.bottom : visible.right,

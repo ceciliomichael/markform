@@ -23,7 +23,6 @@ import {
 import { Toast } from "@/components/ui/components/toast/Toast";
 import { Tooltip } from "@/components/ui/components/tooltip/Tooltip";
 import { AgentInstructionsDialog } from "./AgentInstructionsDialog";
-import { CopyButton } from "./CopyButton";
 import { ExamplesDialog } from "./ExamplesDialog";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { MarkdownPreview } from "./MarkdownPreview";
@@ -73,8 +72,6 @@ export function Studio() {
   const input = useRef<HTMLInputElement>(null);
   const noticeId = useRef(0);
   const visiblePanel = isMobile ? mobilePanel : expanded;
-  const editorExpandLabel =
-    expanded === "editor" ? "Restore split view" : "Expand Markdown editor";
   const previewExpandLabel =
     expanded === "preview" ? "Restore split view" : "Expand preview";
 
@@ -167,28 +164,13 @@ export function Studio() {
           maxSize={75}
           hidden={visiblePanel === "preview"}
         >
-          <div className={styles.panelHeader}>
-            <div className={styles.panelTitle}>
-              <LuPanelLeft aria-hidden="true" />
-              <strong>Markdown editor</strong>
-            </div>
-            <div className={styles.panelActions}>
-              <CopyButton text={source} iconOnly />
-              {!isMobile && (
-                <Tooltip content={editorExpandLabel} side="top">
-                  <IconButton
-                    variant="ghost"
-                    size="sm"
-                    label={editorExpandLabel}
-                    onClick={() => toggleExpanded("editor")}
-                  >
-                    {expanded === "editor" ? <LuMinimize /> : <LuExpand />}
-                  </IconButton>
-                </Tooltip>
-              )}
-            </div>
-          </div>
-          <MarkdownEditor value={source} onChange={setSource} />
+          <MarkdownEditor
+            value={source}
+            onChange={setSource}
+            mobile={isMobile}
+            expanded={expanded === "editor"}
+            onToggleExpanded={() => toggleExpanded("editor")}
+          />
         </ResizablePanel>
         <ResizableHandle
           aria-label="Resize editor and preview"

@@ -8,7 +8,6 @@ import type {
 } from "react";
 import type { ControlSize, FieldVariant } from "../../utilities/types";
 import { cx } from "../../utilities/classes";
-import { NumberedTextarea } from "./internal/NumberedTextarea";
 import s from "./Input.module.css";
 export interface InputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
@@ -71,30 +70,16 @@ export function Input({
 export interface TextareaProps
   extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   variant?: FieldVariant;
-  /** Show logical line numbers; numbered source uses horizontal scrolling. */
-  lineNumbers?: boolean;
   ref?: Ref<HTMLTextAreaElement>;
   onValueChange?: (value: string) => void;
 }
 export function Textarea({
   className,
   variant = "default",
-  lineNumbers = false,
   onChange,
   onValueChange,
   ...props
 }: TextareaProps) {
-  if (lineNumbers) {
-    return (
-      <NumberedTextarea
-        {...props}
-        className={className}
-        variant={variant}
-        onChange={onChange}
-        onValueChange={onValueChange}
-      />
-    );
-  }
   return (
     <textarea
       className={cx(s.field, s.textarea, s[variant], className)}
