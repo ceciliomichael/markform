@@ -94,8 +94,12 @@
 }
 .exampleGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
   gap: 10px;
+}
+.examplesDialog[data-size][data-mobile] {
+  width: min(1120px, calc(100% - 32px));
+  max-height: min(70dvh, calc(100dvh - 32px));
 }
 .examplesDialog[data-size][data-mobile] > div {
   display: flex;
@@ -197,6 +201,18 @@
   line-height: 1.6;
 }
 @media (max-width: 768px) {
+  .examplesDialog[data-size][data-mobile] {
+    width: min(540px, calc(100% - 24px));
+    max-height: min(
+      70dvh,
+      calc(
+        100dvh -
+        env(safe-area-inset-top) -
+        env(safe-area-inset-bottom) -
+        32px
+      )
+    );
+  }
   .copyTooltip {
     flex: 1 1 auto;
   }

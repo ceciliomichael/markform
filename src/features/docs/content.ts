@@ -170,20 +170,20 @@ export async function loadDocs(): Promise<DocsPageData[]> {
             id: "instructions",
             title: "Give your agent the grammar",
             markdown:
-              "Open AI instructions in the editor and copy the full generation guide. It explains the native grammar and its limitations. You can also access the [plain-text reference](/llms-full.txt) directly or give an agent the [llms.txt entry point](/llms.txt).",
+              "Open AI guide in the editor and copy the self-contained authoring reference. It covers all ten diagram families, fifteen chart families, shared graph styling, Markdown, math and rich document directives, with parser-checked examples and practical constraints. You can also access the [plain-text reference](/llms-full.txt) directly or give an agent the [llms.txt entry point](/llms.txt).",
           },
           {
             id: "prompt",
             title: "Describe the outcome",
             markdown:
-              "Include the intended diagram family, actors or entities, relationships, and edge cases. Ask for literal Markdown inside a copyable four-backtick markdown code block, with each diagram or chart enclosed by its own three-backtick diagram fence. Copy the contents of the outer block into Markform. Do not assume full Mermaid or PlantUML compatibility.",
+              "Describe the outcome, actual actors or entities, relationships, data and edge cases. Ask for literal Markdown inside a copyable four-backtick markdown code block, with each diagram or chart enclosed by its own three-backtick diagram fence. Copy only the contents of the outer block into Markform. Use canonical headers and native syntax, not full Mermaid or PlantUML grammar. For DFDs, author and balance each decomposition level separately.",
             code: "Create a use-case diagram for an order management system. Include customer, administrator, and payment gateway actors. Mark the gateway as a system actor. Follow the supplied Markform grammar and return only a copyable Markdown code block containing the required diagram fence.",
           },
           {
             id: "review",
             title: "Review and iterate",
             markdown:
-              "Paste the result into Markform and verify each label, relationship direction and branch. If the renderer reports an unsupported statement, give the agent that error and the relevant syntax page. Keep your existing source and request focused revisions rather than regenerating unrelated sections.",
+              "Paste the result into Markform and verify labels, relationship directions, branches, cardinalities and chart values. Parser validation does not prove business correctness or balance DFD levels. If the renderer reports an unsupported statement, give the agent that error and the relevant syntax page. Keep existing source and request focused revisions rather than regenerating unrelated sections.",
           },
         ];
         break;
