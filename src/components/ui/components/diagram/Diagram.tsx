@@ -258,10 +258,6 @@ export function Diagram({
           changeZoom("fit");
           recenter((value) => value + 1);
         }}
-        onReset={() => {
-          changeZoom(isExpanded ? "fit" : "auto");
-          recenter((value) => value + 1);
-        }}
         onExport={() => exportImage(isExpanded)}
         onSave={() => exportImage(isExpanded, true)}
         onClose={isExpanded ? () => setExpanded(false) : undefined}

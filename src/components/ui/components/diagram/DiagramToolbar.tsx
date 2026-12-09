@@ -8,7 +8,6 @@ export interface DiagramToolbarProps extends ElementProps<"div", "children"> {
   zoom: number;
   onZoomChange: (zoom: number) => void;
   onFit: () => void;
-  onReset?: () => void;
   onExport: () => void | Promise<void>;
   onSave?: () => void | Promise<void>;
   onClose?: () => void;
@@ -21,7 +20,6 @@ export function DiagramToolbar({
   zoom,
   onZoomChange,
   onFit,
-  onReset,
   onExport,
   onSave,
   onClose,
@@ -103,9 +101,9 @@ export function DiagramToolbar({
           </svg>
         </IconButton>
       </Tooltip>
-      <Tooltip content="Fit and center diagram">
+      <Tooltip content="Fit and center">
         <IconButton
-          label="Fit to view"
+          label="Fit and center"
           size="sm"
           variant="ghost"
           disabled={disabled}
@@ -122,29 +120,6 @@ export function DiagramToolbar({
           </svg>
         </IconButton>
       </Tooltip>
-      {onReset && (
-        <Tooltip content="Reset zoom and center diagram">
-          <IconButton
-            label="Reset zoom"
-            size="sm"
-            variant="ghost"
-            disabled={disabled}
-            onClick={onReset}
-          >
-            <svg
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="var(--ss-stroke-width, 1.5px)"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3 3v4h4M3.4 6.6a5.5 5.5 0 1 1 0 3.8" />
-            </svg>
-          </IconButton>
-        </Tooltip>
-      )}
       <Tooltip content={copyLabel}>
         <IconButton
           label={copyLabel}

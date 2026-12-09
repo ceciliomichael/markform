@@ -30,6 +30,7 @@ export function Tooltip({
   onFocus,
   onBlur,
   onKeyDown,
+  onClickCapture,
   ...props
 }: TooltipProps) {
   const id = useId();
@@ -59,6 +60,12 @@ export function Tooltip({
       {...props}
       className={cx(s.wrap, className)}
       data-open={open}
+      onClickCapture={(e) => {
+        onClickCapture?.(e);
+        if (anchor.current?.contains(e.target as Node)) {
+          setDismissed(true);
+        }
+      }}
       onPointerEnter={(e) => {
         onPointerEnter?.(e);
         if (!e.defaultPrevented && e.pointerType !== "touch") {
@@ -72,7 +79,7 @@ export function Tooltip({
       }}
       onFocus={(e) => {
         onFocus?.(e);
-        if (!e.currentTarget.contains(e.relatedTarget)) {
+        if (!e.defaultPrevented && !e.currentTarget.contains(e.relatedTarget)) {
           setFocused(true);
           setDismissed(false);
         }
