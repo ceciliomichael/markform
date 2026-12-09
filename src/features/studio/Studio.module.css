@@ -40,6 +40,9 @@
   display: inline-grid;
   text-align: center;
 }
+.copyTooltip {
+  flex: 0 0 auto;
+}
 .copyLabel > span {
   grid-area: 1 / 1;
 }
@@ -194,6 +197,16 @@
   line-height: 1.6;
 }
 @media (max-width: 768px) {
+  .copyTooltip {
+    flex: 1 1 auto;
+  }
+  .copyTooltip > span,
+  .copyTooltip button {
+    width: 100%;
+  }
+  .copyTooltip button {
+    min-height: 44px;
+  }
   .exampleSearch {
     padding: 12px 16px;
   }

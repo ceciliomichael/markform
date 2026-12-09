@@ -36,6 +36,27 @@ export function panCamera(center: Point, delta: Point): Point {
   };
 }
 
+export function touchGeometry(first: Point, second: Point) {
+  return {
+    center: { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 },
+    distance: Math.hypot(second.x - first.x, second.y - first.y),
+  };
+}
+
+/** Keep the same world point underneath a moving two-finger midpoint. */
+export function pinchCamera(
+  center: Point,
+  before: Point,
+  after: Point,
+  previous: number,
+  next: number,
+): Point {
+  return panCamera(zoomCamera(center, before, previous, next), {
+    x: before.x - after.x,
+    y: before.y - after.y,
+  });
+}
+
 export function wheelPanDelta(
   event: Pick<
     WheelEvent,

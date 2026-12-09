@@ -12,6 +12,8 @@ import {
   panCamera,
   wheelPanDelta,
   zoomCamera,
+  touchGeometry,
+  pinchCamera,
   type Point,
   type Size,
   type ZoomMode,
@@ -42,6 +44,8 @@ export function useDiagramNavigation({
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  const touches = useRef(new Map<number, Point>());
+  const pinchMinimum = useRef(0.25);
   const hovering = useRef(false);
   const camera = useRef<Point>(zero);
   const applied = useRef<{
@@ -152,10 +156,15 @@ export function useDiagramNavigation({
 
   function stopDrag() {
     drag.current = null;
+    touches.current.clear();
     setDragging(false);
   }
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      setDragging(false);
+      setSpaceHeld(false);
+      return;
+    }
     function down(event: globalThis.KeyboardEvent) {
       const element = viewport.current;
       if (
@@ -193,10 +202,31 @@ export function useDiagramNavigation({
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", cancel);
+      touches.current.clear();
+      drag.current = null;
     };
   }, [active]);
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "touch") {
+      if (drag.current || touches.current.size >= 2) return;
+      const element = event.currentTarget;
+      if (!touches.current.size) element.focus({ preventScroll: true });
+      touches.current.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+      });
+      if (touches.current.size === 2)
+        pinchMinimum.current = Math.min(
+          0.25,
+          pendingZoom.current?.scale ?? scale,
+        );
+      event.preventDefault();
+      element.setPointerCapture(event.pointerId);
+      setDragging(true);
+      return;
+    }
+    if (touches.current.size) return;
     if (event.button !== 0 || drag.current || !event.isPrimary) return;
     const element = event.currentTarget;
     element.focus({ preventScroll: true });
@@ -206,12 +236,61 @@ export function useDiagramNavigation({
     setDragging(true);
   }
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
+    const touch = touches.current.get(event.pointerId);
+    if (touch) {
+      const nextPoint = { x: event.clientX, y: event.clientY };
+      const before = [...touches.current.values()];
+      touches.current.set(event.pointerId, nextPoint);
+      if (before.length === 1) {
+        move(touch.x - nextPoint.x, touch.y - nextPoint.y);
+        return;
+      }
+      const after = [...touches.current.values()];
+      const prior = touchGeometry(before[0], before[1]);
+      const next = touchGeometry(after[0], after[1]);
+      const element = event.currentTarget;
+      const rect = element.getBoundingClientRect();
+      const anchor = (point: Point) => ({
+        x: point.x - rect.left - element.clientWidth / 2,
+        y: point.y - rect.top - element.clientHeight / 2,
+      });
+      const pending = pendingZoom.current;
+      const current = pending?.scale ?? applied.current?.scale ?? scale;
+      // Avoid a jump if the fingers briefly cross or coincide.
+      const ratio =
+        prior.distance < 4 || next.distance < 4
+          ? 1
+          : next.distance / prior.distance;
+      const target = Math.min(
+        3,
+        Math.max(pinchMinimum.current, current * ratio),
+      );
+      const center = pinchCamera(
+        pending?.center ?? camera.current,
+        anchor(prior.center),
+        anchor(next.center),
+        current,
+        target,
+      );
+      if (target === (applied.current?.scale ?? scale)) {
+        pendingZoom.current = null;
+        place(center);
+      } else {
+        pendingZoom.current = { scale: target, center };
+      }
+      if (target !== current) onZoomChange(target);
+      return;
+    }
     const start = drag.current;
     if (!start || start.id !== event.pointerId) return;
     move(start.x - event.clientX, start.y - event.clientY);
     drag.current = { id: start.id, x: event.clientX, y: event.clientY };
   }
   function onPointerEnd(event: PointerEvent<HTMLDivElement>) {
+    if (touches.current.delete(event.pointerId)) {
+      if (!touches.current.size) setDragging(false);
+      return;
+    }
     if (drag.current?.id === event.pointerId) stopDrag();
   }
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -250,7 +329,7 @@ export function useDiagramNavigation({
     },
     onPointerLeave: () => {
       hovering.current = false;
-      if (!drag.current) setSpaceHeld(false);
+      if (!drag.current && !touches.current.size) setSpaceHeld(false);
     },
   };
 }

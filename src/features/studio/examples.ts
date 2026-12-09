@@ -24,6 +24,57 @@ export const examples: DiagramExample[] = [
     style node Dashboard fill:#dceee3,stroke:#86ad96`,
   },
   {
+    id: "dfd",
+    name: "Data flow diagram",
+    description: "Level 1 order processing, data stores and labeled data flows",
+    source: `dataFlowDiagram LR
+    title Order management
+    level 1
+    external Customer "Customer"
+    process P1 "1.0" "Receive order"
+    process P2 "2.0" "Fulfill order"
+    store D1 "Orders"
+    Customer --> P1 : Order details
+    P1 --> Customer : Order confirmation
+    P1 --> P2 : Validated order
+    P1 --> D1 : Order record
+    D1 --> P2 : Stored order
+    styleDefault node dfd-process fill:#dce8f8,stroke:#8195b1
+    style node D1 fill:#dceee3,stroke:#86ad96`,
+  },
+  {
+    id: "dfd-context",
+    name: "Order system context",
+    description:
+      "Level 0 context diagram with external entities and one process",
+    source: `dataFlowDiagram LR
+    title Order system context
+    level 0
+    external Customer "Customer"
+    external Warehouse "Warehouse"
+    process System "0" "Order management"
+    Customer --> System : Order details
+    System --> Customer : Order status
+    System --> Warehouse : Fulfillment request
+    Warehouse --> System : Shipment details`,
+  },
+  {
+    id: "dfd-detail",
+    name: "Order validation detail",
+    description: "Level 2 decomposition of the order intake process",
+    source: `dataFlowDiagram LR
+    title Order intake detail
+    level 2
+    external Customer "Customer"
+    process P11 "1.1" "Validate order"
+    process P12 "1.2" "Record order"
+    store D1 "Orders"
+    Customer --> P11 : Order details
+    P11 --> P12 : Valid order
+    P12 --> D1 : Order record
+    P12 --> Customer : Order confirmation`,
+  },
+  {
     id: "sequence",
     name: "Sequence",
     description: "Interactions between participants",

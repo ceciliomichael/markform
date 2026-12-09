@@ -82,30 +82,35 @@ export function CopyButton({
   }
 
   return (
-    <Button
-      variant={variant}
-      size={size}
-      disabled={disabled}
-      leadingIcon={status === "copied" ? <LuCheck /> : <LuCopy />}
-      onClick={copy}
-      title={
+    <Tooltip
+      content={
         status === "failed"
           ? "Clipboard unavailable. Try again or select and copy the text manually."
-          : undefined
+          : caption
       }
+      side="top"
+      className={styles.copyTooltip}
     >
-      <span className={styles.copyLabel}>
-        <span aria-hidden="true" className={styles.copySizer}>
-          {label}
+      <Button
+        variant={variant}
+        size={size}
+        disabled={disabled}
+        leadingIcon={status === "copied" ? <LuCheck /> : <LuCopy />}
+        onClick={copy}
+      >
+        <span className={styles.copyLabel}>
+          <span aria-hidden="true" className={styles.copySizer}>
+            {label}
+          </span>
+          <span aria-hidden="true" className={styles.copySizer}>
+            Copied
+          </span>
+          <span aria-hidden="true" className={styles.copySizer}>
+            Copy failed
+          </span>
+          <span aria-live="polite">{caption}</span>
         </span>
-        <span aria-hidden="true" className={styles.copySizer}>
-          Copied
-        </span>
-        <span aria-hidden="true" className={styles.copySizer}>
-          Copy failed
-        </span>
-        <span aria-live="polite">{caption}</span>
-      </span>
-    </Button>
+      </Button>
+    </Tooltip>
   );
 }

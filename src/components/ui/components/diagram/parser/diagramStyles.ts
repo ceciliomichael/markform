@@ -116,6 +116,9 @@ export function applyDiagramStyles(
     }
   }
   const nodeTypes = new Set([
+    "dfd-external",
+    "dfd-process",
+    "dfd-store",
     "all",
     "process",
     "decision",

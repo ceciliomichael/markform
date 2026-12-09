@@ -1,4 +1,5 @@
 import type { DiagramData, DiagramStyle, Direction } from "../types";
+import { validateDataFlowDiagram } from "./dataFlowDiagram";
 import { safeChartColor } from "../../charts/internal/chartColors";
 import {
   isExtendedKind,
@@ -106,6 +107,7 @@ export function validateData(data: DiagramData): DiagramData {
     !isExtendedKind(data.kind) &&
     ![
       "flowchart",
+      "dfd",
       "class",
       "state",
       "activity",
@@ -137,6 +139,9 @@ export function validateData(data: DiagramData): DiagramData {
   const ids = new Set<string>();
   const groups = new Map((data.groups ?? []).map((group) => [group.id, group]));
   const nodeTypes = new Set([
+    "dfd-external",
+    "dfd-process",
+    "dfd-store",
     "process",
     "decision",
     "terminal",
@@ -337,6 +342,14 @@ export function validateData(data: DiagramData): DiagramData {
         );
     }
   }
+  if (data.kind === "dfd") validateDataFlowDiagram(data);
+  else if (
+    data.level !== undefined ||
+    data.nodes.some(
+      (node) => node.type.startsWith("dfd-") || node.number !== undefined,
+    )
+  )
+    throw new Error("DFD nodes and levels require a data flow diagram.");
   return data;
 }
 function validateStyle(style: DiagramStyle) {

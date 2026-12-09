@@ -230,6 +230,7 @@ export function placeEdgeLabel(
   metrics: DiagramTextMetrics,
   straightRelationship = false,
   plain = false,
+  dataFlow = false,
 ): Bounds | undefined {
   if (!edge.edge.label) return undefined;
   const { width, height } = labelSize(edge.edge.label, metrics, plain);
@@ -256,10 +257,11 @@ export function placeEdgeLabel(
         b = points[i + 1],
         length = lengths[i];
       if (!length) continue;
-      const halfExtent = plain
-        ? width / 2
-        : (Math.abs(b.x - a.x) * width + Math.abs(b.y - a.y) * height) /
-          (2 * length);
+      const halfExtent =
+        plain && !dataFlow
+          ? width / 2
+          : (Math.abs(b.x - a.x) * width + Math.abs(b.y - a.y) * height) /
+            (2 * length);
       // Sample both directions from the midpoint; narrower lanes may have
       // usable space between the previous five fixed candidate positions.
       const fractions = Array.from(
@@ -277,9 +279,19 @@ export function placeEdgeLabel(
           width,
           height,
         };
-        const candidates = plain
-          ? adjacentLabelBoxes(a, b, fraction, { width, height }, clearance)
-          : [centered];
+        const candidates = dataFlow
+          ? a.x === b.x
+            ? [
+                { ...centered, x: p.x - width - clearance },
+                { ...centered, x: p.x + clearance },
+              ]
+            : [
+                { ...centered, y: p.y - height - clearance },
+                { ...centered, y: p.y + clearance },
+              ]
+          : plain
+            ? adjacentLabelBoxes(a, b, fraction, { width, height }, clearance)
+            : [centered];
         for (const [side, candidate] of candidates.entries()) {
           const position = traversed + length * fraction;
           const clear = edge.curve
@@ -317,7 +329,11 @@ export function placeEdgeLabel(
             crossings * 10000 +
             cornerPenalty +
             Math.abs(traversed + length * fraction - total / 2) +
-            side * 24 +
+            (dataFlow &&
+            ((a.y === b.y && a.x > b.x) || (a.x === b.x && a.y > b.y))
+              ? 1 - side
+              : side) *
+              24 +
             (clearance - relationshipLabelGap) * 80;
           if (
             hardCollisions < bestCollisions ||

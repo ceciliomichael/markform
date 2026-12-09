@@ -24,7 +24,12 @@ export function extend(point: Point, side: Side, distance: number): Point {
   };
 }
 export function connectionSides(bounds: Bounds): Side[] {
-  return nodeType(bounds) === "actor" ? ["left", "right"] : sides;
+  const type = nodeType(bounds);
+  return type === "actor"
+    ? ["left", "right"]
+    : type === "dfd-store"
+      ? ["top", "bottom", "left"]
+      : sides;
 }
 
 // Offset is a fraction of the half-width/height along the face. All ports
@@ -85,7 +90,14 @@ export function connectionPort(
       );
   } else {
     // Keep rectangular ports on the straight portion, outside rounded corners.
-    const radius = ["class", "object", "artifact", "note"].includes(type ?? "")
+    const radius = [
+      "class",
+      "object",
+      "artifact",
+      "note",
+      "dfd-store",
+      "dfd-external",
+    ].includes(type ?? "")
       ? 0
       : Math.min(14, halfMain, halfCross);
     cross = Math.max(-halfCross + radius, Math.min(halfCross - radius, cross));

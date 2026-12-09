@@ -19,6 +19,7 @@ import {
   endpointLabelRun,
   labelSize,
   relationshipEndClearance,
+  relationshipRun,
   segmentHits,
 } from "./edgeLabelLayout";
 import { availablePortOffsets, portCrowding } from "./edgeGeometry";
@@ -208,6 +209,101 @@ function gridRoute(
   return undefined;
 }
 
+/** Reserve common face coordinates for a straight DFD connector or parallel pair. */
+function straightDataFlow(
+  edge: DiagramEdgeData,
+  source: Bounds,
+  target: Bounds,
+  obstacles: readonly Bounds[],
+  routed: readonly PositionedEdge[],
+  flows: readonly DiagramEdgeData[],
+  metrics?: DiagramTextMetrics,
+): PositionedEdge | undefined {
+  const sc = center(source),
+    tc = center(target);
+  const store =
+    nodeType(source) === "dfd-store"
+      ? source
+      : nodeType(target) === "dfd-store"
+        ? target
+        : undefined;
+  const process = store === source ? target : source;
+  const below = store && store.y >= process.y + process.height;
+  const horizontal = !below && Math.abs(tc.x - sc.x) >= Math.abs(tc.y - sc.y);
+  const startSide: Side = horizontal
+    ? tc.x > sc.x
+      ? "right"
+      : "left"
+    : tc.y > sc.y
+      ? "bottom"
+      : "top";
+  const endSide = opposite[startSide];
+  if (
+    !connectionSides(source).includes(startSide) ||
+    !connectionSides(target).includes(endSide)
+  )
+    return;
+  const face = (bounds: Bounds) => {
+    const margin = nodeType(bounds) === "dfd-process" ? 14 : 6;
+    const low = horizontal ? bounds.y : bounds.x;
+    const size = horizontal ? bounds.height : bounds.width;
+    return { low: low + margin, high: low + size - margin };
+  };
+  const a = face(source),
+    b = face(target);
+  const low = Math.max(a.low, b.low),
+    high = Math.min(a.high, b.high);
+  if (high < low) return;
+  const related = flows.filter(
+    (e) =>
+      (e.from === edge.from && e.to === edge.to) ||
+      (e.from === edge.to && e.to === edge.from),
+  );
+  const first = (horizontal ? sc.x < tc.x : sc.y < tc.y) ? edge.from : edge.to;
+  related.sort((a, b) => Number(a.from !== first) - Number(b.from !== first));
+  const lane = related.indexOf(edge);
+  const spacing = 24;
+  if ((related.length - 1) * spacing > high - low + 0.001) return;
+  const coordinate =
+    (low + high) / 2 + (lane - (related.length - 1) / 2) * spacing;
+  const port = (bounds: Bounds, side: Side) => {
+    const c = center(bounds);
+    const half = (horizontal ? bounds.height : bounds.width) / 2;
+    return relationshipPort(
+      bounds,
+      side,
+      (coordinate - (horizontal ? c.y : c.x)) / half,
+    );
+  };
+  const p = port(source, startSide),
+    q = port(target, endSide);
+  const separation = distance(p, q);
+  const minimum =
+    metrics && edge.label
+      ? horizontal
+        ? relationshipRun(edge, metrics, true)
+        : labelSize(edge.label, metrics, true).height + 40
+      : 24;
+  if (
+    separation < minimum ||
+    (horizontal ? Math.abs(p.y - q.y) : Math.abs(p.x - q.x)) > 0.001
+  )
+    return;
+  if (
+    (horizontal ? (q.x - p.x) * (tc.x - sc.x) : (q.y - p.y) * (tc.y - sc.y)) <=
+    0
+  )
+    return;
+  if (
+    collisionCount([p, q], obstacles) ||
+    portCrowding(edge.from, p, routed) ||
+    portCrowding(edge.to, q, routed)
+  )
+    return;
+  if (congestion([p, q], routed, undefined, new Map()) > 0) return;
+  return { edge, points: [p, q] };
+}
+
 export function routeEdge(
   edge: DiagramEdgeData,
   source: Bounds,
@@ -218,7 +314,20 @@ export function routeEdge(
   index = 0,
   metrics?: DiagramTextMetrics,
   plain = false,
+  dataFlows?: readonly DiagramEdgeData[],
 ): PositionedEdge {
+  if (dataFlows) {
+    const direct = straightDataFlow(
+      edge,
+      source,
+      target,
+      obstacles,
+      routed,
+      dataFlows,
+      metrics,
+    );
+    if (direct) return direct;
+  }
   const extent =
     metrics && edge.label ? labelSize(edge.label, metrics, plain) : undefined;
   const startRun =
@@ -316,6 +425,15 @@ export function routeEdge(
     preferredStart = tc.x < sc.x ? "left" : "right";
   if (nodeType(target) === "actor")
     preferredEnd = sc.x < tc.x ? "left" : "right";
+  if (dataFlows && horizontal) {
+    if (nodeType(target) === "dfd-store" && tc.y > sc.y) {
+      preferredStart = "bottom";
+      preferredEnd = "top";
+    } else if (nodeType(source) === "dfd-store" && tc.y < sc.y) {
+      preferredStart = "top";
+      preferredEnd = "bottom";
+    }
+  }
   let best: Point[] = [];
   let bestScore = Infinity;
   const fallbackPorts: {
@@ -400,12 +518,16 @@ export function routeEdge(
               ? 0
               : nodeType(source) === "actor"
                 ? 1400
-                : 110) +
+                : dataFlows
+                  ? 220
+                  : 110) +
             (endSide === preferredEnd
               ? 0
               : nodeType(target) === "actor"
                 ? 1400
-                : 100) +
+                : dataFlows
+                  ? 220
+                  : 100) +
             (Math.abs(sourceOffset) + Math.abs(targetOffset)) * 12 +
             (nodeType(source) === "actor"
               ? 0
@@ -456,7 +578,7 @@ export function routeEdge(
             }
             const baseScore =
               pathLength(points) +
-              points.length * 16 +
+              points.length * (dataFlows ? 60 : 16) +
               preference +
               shortBends +
               labelPenalty;

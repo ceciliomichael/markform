@@ -308,7 +308,7 @@
     gap: 12px;
   }
   .actions button,
-  .mobileMenu {
+  .mobileMenu button {
     min-width: 44px;
     min-height: 44px;
   }

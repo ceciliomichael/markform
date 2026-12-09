@@ -17,6 +17,7 @@ import {
 import { RepositoryLink } from "@/components/RepositoryLink";
 import { Button, IconButton } from "@/components/ui/components/button/Button";
 import { DropdownMenu } from "@/components/ui/components/dropdown-menu/DropdownMenu";
+import { Tooltip } from "@/components/ui/components/tooltip/Tooltip";
 import { useInstallApp } from "@/features/pwa/useInstallApp";
 import type { StudioTheme } from "./documentStorage";
 import styles from "./StudioHeader.module.css";
@@ -41,6 +42,7 @@ export function StudioHeader({
   onInstructions,
 }: StudioHeaderProps) {
   const dark = theme === "dark";
+  const themeLabel = dark ? "Use light theme" : "Use dark theme";
   const { canInstall, install } = useInstallApp();
   const fileItems = [
     {
@@ -104,37 +106,40 @@ export function StudioHeader({
         </Button>
       </div>
       <div className={styles.utilityActions}>
-        <a
-          className={styles.utilityLink}
-          href="/docs"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Documentation (opens in a new tab)"
-          title="Documentation"
-        >
-          <LuBookOpen aria-hidden="true" />
-        </a>
-        <IconButton
-          size="sm"
-          variant="ghost"
-          label={dark ? "Use light theme" : "Use dark theme"}
-          title={dark ? "Use light theme" : "Use dark theme"}
-          onClick={() => onThemeChange(dark ? "light" : "dark")}
-        >
-          {dark ? <LuSun /> : <LuMoon />}
-        </IconButton>
+        <Tooltip content="Documentation" side="bottom">
+          <a
+            className={styles.utilityLink}
+            href="/docs"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Documentation (opens in a new tab)"
+          >
+            <LuBookOpen aria-hidden="true" />
+          </a>
+        </Tooltip>
+        <Tooltip content={themeLabel} side="bottom">
+          <IconButton
+            size="sm"
+            variant="ghost"
+            label={themeLabel}
+            onClick={() => onThemeChange(dark ? "light" : "dark")}
+          >
+            {dark ? <LuSun /> : <LuMoon />}
+          </IconButton>
+        </Tooltip>
         <RepositoryLink />
       </div>
       <div className={styles.mobileActions}>
-        <IconButton
-          size="lg"
-          variant="ghost"
-          label={dark ? "Use light theme" : "Use dark theme"}
-          title={dark ? "Use light theme" : "Use dark theme"}
-          onClick={() => onThemeChange(dark ? "light" : "dark")}
-        >
-          {dark ? <LuSun /> : <LuMoon />}
-        </IconButton>
+        <Tooltip content={themeLabel} side="bottom">
+          <IconButton
+            size="lg"
+            variant="ghost"
+            label={themeLabel}
+            onClick={() => onThemeChange(dark ? "light" : "dark")}
+          >
+            {dark ? <LuSun /> : <LuMoon />}
+          </IconButton>
+        </Tooltip>
         <DropdownMenu
           label="Open workspace menu"
           iconOnly

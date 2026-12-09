@@ -32,7 +32,8 @@ export function ExamplesDialog({
       );
       return (
         family?.group === group &&
-        (example.name + " " + example.description + " " + family.title)
+        [example.name, example.description, family.title, family.keywords]
+          .join(" ")
           .toLowerCase()
           .includes(search)
       );

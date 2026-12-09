@@ -49,7 +49,7 @@ export function DiagramViewport({
       style={{ height: Math.min(640, Math.max(120, natural.height)) }}
       tabIndex={hidden ? -1 : 0}
       aria-label="Diagram canvas; scroll to pan"
-      aria-description="Drag, scroll or use arrow keys to pan. Hold Space to drag. Hold Control and scroll to zoom. Use Fit or Reset to recenter."
+      aria-description="Drag, scroll or use arrow keys to pan. On touchscreens drag with one finger or pinch with two fingers to zoom. Hold Space to drag. Hold Control and scroll to zoom. Use Fit and center to recenter."
       data-space-held={nav.spaceHeld || undefined}
       data-dragging={nav.dragging || undefined}
       onPointerDown={nav.onPointerDown}

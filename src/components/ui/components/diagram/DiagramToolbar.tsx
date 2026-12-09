@@ -9,7 +9,7 @@ export interface DiagramToolbarProps extends ElementProps<"div", "children"> {
   onZoomChange: (zoom: number) => void;
   onFit: () => void;
   onExport: () => void | Promise<void>;
-  onSave?: () => void | Promise<void>;
+  onSave?: () => void;
   onClose?: () => void;
   onExpand?: () => void;
   onSource?: () => void;
@@ -32,18 +32,7 @@ export function DiagramToolbar({
   const [copyStatus, setCopyStatus] = useState<
     "idle" | "copying" | "copied" | "error"
   >("idle");
-  const [saveStatus, setSaveStatus] = useState<
-    "idle" | "saving" | "saved" | "error"
-  >("idle");
-  const saveLabel =
-    saveStatus === "saving"
-      ? "Saving image"
-      : saveStatus === "saved"
-        ? "Save image again"
-        : saveStatus === "error"
-          ? "Save unavailable; retry"
-          : "Save image";
-  const exporting = copyStatus === "copying" || saveStatus === "saving";
+  const exporting = copyStatus === "copying";
   const copyLabel =
     copyStatus === "copied"
       ? "Image copied"
@@ -162,21 +151,13 @@ export function DiagramToolbar({
         </IconButton>
       </Tooltip>
       {onSave && (
-        <Tooltip content={saveLabel}>
+        <Tooltip content="Save image">
           <IconButton
-            label={saveLabel}
+            label="Save image"
             size="sm"
             variant="ghost"
             disabled={disabled || exporting}
-            onClick={async () => {
-              setSaveStatus("saving");
-              try {
-                await onSave();
-                setSaveStatus("saved");
-              } catch {
-                setSaveStatus("error");
-              }
-            }}
+            onClick={onSave}
           >
             <svg
               viewBox="0 0 16 16"

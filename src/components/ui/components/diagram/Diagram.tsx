@@ -16,6 +16,7 @@ import { layoutSequence } from "./layout/sequenceLayout";
 import { DiagramViewport } from "./viewer/DiagramViewport";
 import type { ZoomMode } from "./viewer/viewportGeometry";
 import { DiagramToolbar } from "./DiagramToolbar";
+import { DiagramSaveDialog, timestampedImageFilename } from "./DiagramSaveDialog";
 import { copyDiagramImage, saveDiagramImage } from "./utilities/exportSvg";
 import type { DiagramData, DiagramLayout, DiagramTextMetrics } from "./types";
 import {
@@ -147,6 +148,7 @@ export function Diagram({
   const [expandedZoom, setExpandedZoom] = useState<ZoomMode>("fit");
   const [expandedResolvedZoom, setExpandedResolvedZoom] = useState(1);
   const [expandedResetKey, setExpandedResetKey] = useState(0);
+  const [saveRequest, setSaveRequest] = useState<{ expanded: boolean; filename: string } | null>(null);
   const metrics = useMetrics(root);
   const result = useMemo(() => {
     try {
@@ -215,14 +217,10 @@ export function Diagram({
           2,
         )
       : JSON.stringify(data, null, 2));
-  async function exportImage(isExpanded: boolean, save = false) {
+  async function exportImage(isExpanded: boolean) {
     const element = isExpanded ? expandedSvg.current : svg.current;
     if (!element) throw new Error("Diagram unavailable.");
-    if (save) {
-      await saveDiagramImage(element, result.model?.title ?? title ?? "");
-    } else {
-      await copyDiagramImage(element);
-    }
+    await copyDiagramImage(element);
   }
   function viewer(isExpanded = false) {
     if (!result.model)
@@ -259,7 +257,7 @@ export function Diagram({
           recenter((value) => value + 1);
         }}
         onExport={() => exportImage(isExpanded)}
-        onSave={() => exportImage(isExpanded, true)}
+        onSave={() => setSaveRequest({ expanded: isExpanded, filename: timestampedImageFilename(result.model?.kind) })}
         onClose={isExpanded ? () => setExpanded(false) : undefined}
         onExpand={
           isExpanded
@@ -305,6 +303,15 @@ export function Diagram({
           </div>
         )}
       </Dialog>
+      <DiagramSaveDialog
+        filename={saveRequest?.filename ?? null}
+        onClose={() => setSaveRequest(null)}
+        onSave={async (filename) => {
+          const element = saveRequest?.expanded ? expandedSvg.current : svg.current;
+          if (!element) throw new Error("Diagram unavailable.");
+          await saveDiagramImage(element, filename);
+        }}
+      />
     </Card>
   );
 }

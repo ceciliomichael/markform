@@ -263,6 +263,27 @@ export async function loadDocs(): Promise<DocsPageData[]> {
         sections = exampleSections(example.source, example.syntax);
         break;
       }
+      case "dfd": {
+        const example = diagramExample(
+          sectionBody(diagram, "Data flow diagrams (DFD)"),
+        );
+        sections = exampleSections(example.source, example.syntax);
+        for (const preset of examples.filter((item) =>
+          ["dfd-context", "dfd-detail"].includes(item.id),
+        )) {
+          sections.push({
+            id: preset.id,
+            title:
+              preset.id === "dfd-context"
+                ? "Level 0: context"
+                : "Level 2: process decomposition",
+            markdown: preset.description,
+            example: preset.source,
+            code: "```diagram\n" + preset.source + "\n```",
+          });
+        }
+        break;
+      }
       case "limits":
         sections = [
           {

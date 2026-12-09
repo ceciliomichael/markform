@@ -2,6 +2,7 @@ import type { DiagramKind } from "../types";
 
 export function usesPlainRelationshipLabels(kind?: DiagramKind) {
   return (
+    kind === "dfd" ||
     kind === "usecase" ||
     kind === "class" ||
     kind === "state" ||

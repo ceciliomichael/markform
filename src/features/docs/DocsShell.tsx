@@ -14,6 +14,7 @@ import {
 import { AppDialog } from "@/components/AppDialog";
 import { RepositoryLink } from "@/components/RepositoryLink";
 import { Button, IconButton } from "@/components/ui/components/button/Button";
+import { Tooltip } from "@/components/ui/components/tooltip/Tooltip";
 import {
   readDocument,
   type StudioTheme,
@@ -75,14 +76,19 @@ export function DocsShell({
       </a>
       <header className={styles.header}>
         <div className={styles.brand}>
-          <IconButton
+          <Tooltip
+            content="Open navigation"
+            side="bottom"
             className={styles.mobileMenu}
-            variant="ghost"
-            label="Open navigation"
-            onClick={() => setMenuOpen(true)}
           >
-            <LuMenu />
-          </IconButton>
+            <IconButton
+              variant="ghost"
+              label="Open navigation"
+              onClick={() => setMenuOpen(true)}
+            >
+              <LuMenu />
+            </IconButton>
+          </Tooltip>
           <Link href="/docs" className={styles.brandLink}>
             <span className={styles.mark}>
               <LuWorkflow aria-hidden="true" />
@@ -111,22 +117,32 @@ export function DocsShell({
           >
             Search docs <kbd>Ctrl K</kbd>
           </Button>
-          <IconButton
-            variant="ghost"
+          <Tooltip
+            content="Search documentation"
+            side="bottom"
             className={styles.mobileSearch}
-            label="Search documentation"
-            onClick={() => setSearchOpen(true)}
           >
-            <LuSearch />
-          </IconButton>
+            <IconButton
+              variant="ghost"
+              label="Search documentation"
+              onClick={() => setSearchOpen(true)}
+            >
+              <LuSearch />
+            </IconButton>
+          </Tooltip>
           <RepositoryLink />
-          <IconButton
-            variant="ghost"
-            label={theme === "dark" ? "Use light theme" : "Use dark theme"}
-            onClick={toggleTheme}
+          <Tooltip
+            content={theme === "dark" ? "Use light theme" : "Use dark theme"}
+            side="bottom"
           >
-            {theme === "dark" ? <LuSun /> : <LuMoon />}
-          </IconButton>
+            <IconButton
+              variant="ghost"
+              label={theme === "dark" ? "Use light theme" : "Use dark theme"}
+              onClick={toggleTheme}
+            >
+              {theme === "dark" ? <LuSun /> : <LuMoon />}
+            </IconButton>
+          </Tooltip>
         </div>
       </header>
       <div className={styles.layout}>

@@ -58,13 +58,13 @@
 .utilityActions {
   justify-content: flex-end;
 }
-.header .utilityActions > :is(a, button) {
+.header .utilityActions > span > span > :is(a, button) {
   width: 32px;
   height: 32px;
   flex: none;
   color: var(--ss-muted);
 }
-.utilityActions > :is(a, button):hover {
+.utilityActions > span > span > :is(a, button):hover {
   color: var(--ss-text);
 }
 .utilityLink {
@@ -78,7 +78,7 @@
 .utilityLink:focus-visible:where(:not([data-ss-input="pointer"] *)) {
   background: var(--ss-hover);
 }
-.utilityActions > :is(a, button) > svg {
+.utilityActions > span > span > :is(a, button) > svg {
   width: 18px;
   height: 18px;
 }

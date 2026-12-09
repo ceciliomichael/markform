@@ -158,9 +158,17 @@ function shaftGeometry(
   trim(false, endInset + (edge.edge.end === "arrow" ? filledArrowInset : 0));
   return { points, curve };
 }
-function pathFor(points: Point[], curve?: [Point, Point]) {
+function pathFor(points: Point[], curve?: [Point, Point], squareBends = false) {
   if (!points.length) return "";
   let path = `M${points[0].x} ${points[0].y}`;
+  if (squareBends)
+    return (
+      path +
+      points
+        .slice(1)
+        .map((p) => `L${p.x} ${p.y}`)
+        .join("")
+    );
   if (curve) {
     const [p, q] = curve;
     const end = points.at(-1)!;
@@ -200,6 +208,8 @@ export interface DiagramEdgeProps extends ElementProps<"path", "d"> {
   /** Paint clearance outside the geometric start/end outline, in SVG units. */
   startInset?: number;
   endInset?: number;
+  /** Use sharp orthogonal corners rather than rounded bends. */
+  squareBends?: boolean;
 }
 export function DiagramEdge({
   edge,
@@ -207,6 +217,7 @@ export function DiagramEdge({
   markerStrokeWidth = defaultMarkerStroke,
   startInset = 0,
   endInset = 0,
+  squareBends = false,
   className,
   ref,
   ...props
@@ -214,7 +225,7 @@ export function DiagramEdge({
   const style = edge.edge.style;
   const { start, end, dashed, thick } = edge.edge;
   const shaft = shaftGeometry(edge, startInset, endInset);
-  const d = pathFor(shaft.points, shaft.curve);
+  const d = pathFor(shaft.points, shaft.curve, squareBends);
   const pathRef = useRef<SVGPathElement>(null);
   const mergedRef = useMergedRef(pathRef, ref);
   const [dashOffset, setDashOffset] = useState<number>();

@@ -6,7 +6,7 @@ Instead of drawing boxes and connecting arrows manually, you can describe a work
 
 ## What you can create
 
-- Flowcharts, sequence diagrams, use-case diagrams, and activity diagrams.
+- Flowcharts, data flow diagrams (DFD), sequence diagrams, use-case diagrams, and activity diagrams.
 - Class diagrams, database models, state diagrams, deployment diagrams, and mind maps.
 - Gantt charts, bar charts, line charts, pie charts, and other data visualizations.
 - Documents that combine diagrams with headings, tables, notes, and other Markdown content.

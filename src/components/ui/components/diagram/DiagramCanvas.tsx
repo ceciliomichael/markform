@@ -26,6 +26,7 @@ import {
   JoinNode,
 } from "./nodes/UMLNodes";
 import { DiagramGroup } from "./nodes/DiagramGroup";
+import { DataFlowNode } from "./nodes/DataFlowNodes";
 import {
   DiagramEdge,
   DiagramMarkers,
@@ -54,6 +55,9 @@ import {
 } from "../charts/internal/chartColors";
 
 const nodeComponents = {
+  "dfd-external": DataFlowNode,
+  "dfd-process": DataFlowNode,
+  "dfd-store": DataFlowNode,
   process: ProcessNode,
   decision: DecisionNode,
   terminal: TerminalNode,
@@ -647,6 +651,7 @@ export function DiagramCanvas({
                 markerStrokeWidth={edgeWidth}
                 startInset={inset(true)}
                 endInset={inset(false)}
+                squareBends={data.kind === "dfd"}
               />
             );
           })}

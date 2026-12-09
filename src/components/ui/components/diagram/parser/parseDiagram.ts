@@ -1,6 +1,7 @@
 import type { DiagramData } from "../types";
 import { sourceLines, directionOf, validateData } from "./validation";
 import { parseFlowchart } from "./flowchart";
+import { parseDataFlowDiagram } from "./dataFlowDiagram";
 import { parseClassDiagram } from "./classDiagram";
 import { parseStateDiagram } from "./stateDiagram";
 import { parseActivityDiagram } from "./activityDiagram";
@@ -22,8 +23,10 @@ export function parseDiagram(source: string): DiagramData {
   const styling = extractDiagramStyles(sourceContent);
   const lines = styling.content;
   const flow = /^(?:flowchart|graph)\s+(TD|TB|BT|LR|RL)$/.exec(header);
+  const dfd = /^dataFlowDiagram(?:\s+(TD|TB|BT|LR|RL))?$/.exec(header);
   let data: DiagramData;
   if (flow) data = parseFlowchart(lines, directionOf(flow[1]));
+  else if (dfd) data = parseDataFlowDiagram(lines, directionOf(dfd[1] ?? "LR"));
   else if (header === "classDiagram") data = parseClassDiagram(lines);
   else if (header === "stateDiagram-v2" || header === "stateDiagram")
     data = parseStateDiagram(lines);

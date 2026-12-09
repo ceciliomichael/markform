@@ -84,6 +84,15 @@ export const docsTopics: DocsTopic[] = [
     keywords: "graph TD TB LR RL subgraph classDef linkStyle",
   },
   {
+    id: "dfd",
+    title: "Data flow diagram",
+    group: "Diagrams",
+    description:
+      "Model data flows between external entities, numbered processes and data stores at context and detailed levels.",
+    keywords:
+      "dataFlowDiagram DFD Gane Sarson context level 0 level 1 level 2 data store process external entity",
+  },
+  {
     id: "sequence",
     title: "Sequence diagram",
     group: "Diagrams",

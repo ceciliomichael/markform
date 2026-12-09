@@ -110,10 +110,18 @@ export function sizeNode(
   const width = Math.max(108, Math.ceil(labelWidth + 32));
   const height = Math.max(42, labelHeight + 20);
   switch (node.type) {
+    case "dfd-process":
+      return {
+        width: Math.max(124, width, metrics.width(node.number ?? "", 600) + 24),
+        height: height + metrics.lineHeight + 8,
+      };
+    case "dfd-store":
+      return { width: width + dataStoreIdentifierWidth(node, metrics), height };
     case "entity": {
       const table = entityMetrics(node, metrics);
       return { width: Math.max(140, width, table.width), height: table.height };
     }
+
     case "class": {
       const rows = [...lines.stereotype, ...lines.attributes, ...lines.methods];
       const sectionWidth = Math.max(
@@ -168,6 +176,16 @@ export function sizeNode(
     default:
       return { width, height };
   }
+}
+
+export function dataStoreIdentifierWidth(
+  node: import("../types").DiagramNodeData,
+  metrics: DiagramTextMetrics,
+) {
+  return Math.max(
+    36,
+    Math.ceil(metrics.width(node.number ?? node.id, 600) + 16),
+  );
 }
 
 export function entityMetrics(

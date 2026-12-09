@@ -12,6 +12,7 @@ import type {
 import { sizeNode, groupTextLines, groupHeaderHeight } from "./textMetrics";
 import { layoutActivityLanes } from "./activityLayout";
 import { routeEdge } from "./edgeRouting";
+import { layoutDataFlowNodes } from "./dataFlowLayout";
 import {
   labelSize,
   relationshipRun,
@@ -54,7 +55,7 @@ export function layoutGraph(
   const groupMap = new Map(
     (data.groups ?? []).map((group) => [group.id, group]),
   );
-  const direction = data.direction ?? "TB";
+  const direction = data.direction ?? (data.kind === "dfd" ? "LR" : "TB");
   function immediate(id: string, parent?: string): string | undefined {
     if (data.kind === "activity") return id;
     if (id === parent) return undefined;
@@ -217,11 +218,13 @@ export function layoutGraph(
       usesPlainRelationshipLabels(data.kind) &&
       !(data.kind === "activity" && activityDecisionText(edge.label));
     const baseLayerGap =
-      data.kind === "activity"
-        ? 76
-        : data.kind === "usecase" && group
-          ? 64
-          : spacing;
+      data.kind === "dfd"
+        ? 128
+        : data.kind === "activity"
+          ? 76
+          : data.kind === "usecase" && group
+            ? 64
+            : spacing;
     const rankGaps = layers.slice(1).map((_, index) =>
       Math.max(
         baseLayerGap,
@@ -330,7 +333,10 @@ export function layoutGraph(
     if (group) groups.unshift({ group, x: 0, y: 0, width, height });
     return { id: group?.id ?? "$root", width, height, nodes, groups };
   }
-  const initial = build();
+  const initial =
+    data.kind === "dfd" && (direction === "LR" || direction === "RL")
+      ? layoutDataFlowNodes(data, metrics, direction)
+      : build();
   const block =
     data.kind === "activity" && data.groups?.length
       ? layoutActivityLanes(
@@ -378,6 +384,23 @@ export function layoutGraph(
         (a.edge.label ?? "").localeCompare(b.edge.label ?? "") ||
         a.index - b.index,
     );
+  if (data.kind === "dfd") {
+    const isStoreFlow = (edge: (typeof edgeOrder)[number]["edge"]) =>
+      nodeMap.get(edge.from)?.type === "dfd-store" ||
+      nodeMap.get(edge.to)?.type === "dfd-store";
+    // Reserve paired store ports before routing longer, unpaired flows.
+    const paired = (edge: (typeof edgeOrder)[number]["edge"]) =>
+      isStoreFlow(edge) &&
+      data.edges.some(
+        (other) => other.from === edge.to && other.to === edge.from,
+      );
+    edgeOrder.sort(
+      (a, b) =>
+        Number(isStoreFlow(a.edge)) - Number(isStoreFlow(b.edge)) ||
+        Number(paired(b.edge)) - Number(paired(a.edge)) ||
+        a.index - b.index,
+    );
+  }
   const originalOrder = new Map<PositionedEdge, number>();
   for (const { index, edge: originalEdge } of edgeOrder) {
     const edge =
@@ -442,6 +465,7 @@ export function layoutGraph(
         metrics,
         usesPlainRelationshipLabels(data.kind) &&
           !(data.kind === "activity" && activityDecisionText(edge.label)),
+        data.kind === "dfd" ? data.edges : undefined,
       );
       if (data.kind === "flowchart" || !data.kind) {
         result = smoothForwardEdge(
@@ -503,10 +527,11 @@ export function layoutGraph(
       data.kind === "usecase",
       usesPlainRelationshipLabels(data.kind) &&
         !(data.kind === "activity" && activityDecisionText(edge.edge.label)),
+      data.kind === "dfd",
     );
     if (edge.label) labels.push(edge.label);
   }
-  if (data.kind === "usecase" || data.kind === "class")
+  if (data.kind === "usecase" || data.kind === "class" || data.kind === "dfd")
     edges.sort((a, b) => originalOrder.get(a)! - originalOrder.get(b)!);
   const bounds = [
     ...block.nodes,

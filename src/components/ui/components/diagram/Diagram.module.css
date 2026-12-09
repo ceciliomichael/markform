@@ -132,6 +132,17 @@
 .nodeElevation {
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 8%));
 }
+.dfdShape {
+  fill: var(--ss-panel-2);
+  stroke: var(--ss-line);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.dfdStoreLine {
+  fill: none;
+  stroke: var(--ss-line);
+  stroke-width: 1;
+}
 .nodeShape:is(rect) {
   rx: var(--ss-card-radius);
   ry: var(--ss-card-radius);
