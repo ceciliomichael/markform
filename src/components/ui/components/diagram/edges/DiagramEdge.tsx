@@ -48,10 +48,13 @@ function directionalMarker(marker: Marker | undefined): marker is Marker {
 export interface DiagramMarkersProps extends ElementProps<"defs", "children"> {
   prefix: string;
   markerStrokeWidth?: number;
+  /** Explicit custom relationship stroke, rather than the theme token. */
+  customStrokeWidth?: number;
 }
 export function DiagramMarkers({
   prefix,
   markerStrokeWidth = defaultMarkerStroke,
+  customStrokeWidth,
   ...props
 }: DiagramMarkersProps) {
   const outline = outlineSize(arrowSize, markerStrokeWidth);
@@ -76,6 +79,7 @@ export function DiagramMarkers({
         >
           <g
             className={s.relationshipMarker}
+            style={{ strokeWidth: customStrokeWidth }}
             stroke="context-stroke"
             fill="none"
           >

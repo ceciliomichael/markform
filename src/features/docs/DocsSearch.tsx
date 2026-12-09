@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LuArrowUpRight, LuSearch } from "react-icons/lu";
-import { Dialog } from "@/components/ui/components/dialog/Dialog";
+import { AppDialog } from "@/components/AppDialog";
 import { Input } from "@/components/ui/components/input/Input";
 import styles from "./DocsShell.module.css";
 import { type DocsSearchEntry, docsHref } from "./topics";
@@ -81,7 +81,7 @@ export function DocsSearch({
   }
 
   return (
-    <Dialog
+    <AppDialog
       title="Search documentation"
       open={open}
       onOpenChange={(next) => (next ? onOpenChange(true) : close())}
@@ -151,6 +151,6 @@ export function DocsSearch({
           <kbd>↓</kbd> Navigate <kbd>Enter</kbd> Open <kbd>Esc</kbd> Close
         </div>
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

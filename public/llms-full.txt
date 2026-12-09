@@ -4,7 +4,7 @@ Generate a complete Markdown document or a single native diagram fence based on 
 
 For use-case diagrams, declare non-human actors with `<<system>>`, use `---` for actor associations, point `<<include>>` toward the included use case and `<<extend>>` toward the base use case. Preserve the authored relationship direction. Let the native renderer handle positioning and spacing; do not invent layout directives or use manual whitespace to position nodes.
 
-The Diagram reference below is the latest documentation supplied with this project and takes precedence over general descriptions of diagram presentation in the Markdown reference. The installed renderer may still use older presentation/layout behavior (including relationship label badges); the documented visual changes are not a guarantee that this installation already implements them.
+The Diagram reference below describes the native renderer used in Markform. Use the shared styling directives for graph diagrams and the chart-specific color syntax for charts. Use canonical headers stateDiagram, usecase and xychart without version suffixes.
 
 ## Required AI output format
 
@@ -51,7 +51,7 @@ pie
 ```
 
 ```diagram
-xychart-beta
+xychart
     title Monthly requests
     x-axis [Jan, Feb, Mar]
     y-axis "Requests" 0 --> 100
@@ -154,6 +154,52 @@ Markdown supports both the native `diagram` fence and the `mermaid` fence for th
 
 This is our own grammar, not a complete implementation of Mermaid. The following subset is supported. Unsupported declarations report the source line rather than silently substituting another diagram type. Blank lines and whole-line %% comments are ignored. Prefer one statement per line.
 
+### Shared diagram styling
+
+All nine diagram families support the same optional style directives after their structural statements. Use explicit element identifiers, or quote a unique node/group label for generated IDs. Duplicate labels must be disambiguated by IDs. Edge indices are zero-based in the parsed relationship order, including generated activity or mind-map edges. In activity diagrams, `:Validate order; as Validate`, `if (Accepted?) then (yes) as Decision`, and `partition "Order service" as Service` declare stable styling identifiers. Mind-map nodes can use `api[API]`; use-case boundaries can use `systemBoundary System [Order management]`.
+
+```diagram
+deploymentDiagram
+    device Cloud as "Cloud infrastructure" {
+        node API as "API server" {
+            artifact Service as "Order API"
+        }
+        node DB as "Database server"
+    }
+    API --> DB : SQL
+    styleDef service fill:#dceee3,stroke:#86ad96,header-fill:#b9dec8
+    styleDefault group device fill:#edf2fa,stroke:#8195b1
+    applyStyle group API service
+    style group DB fill:#f7e8cf,stroke:#b9a077
+    style node Service fill:#ffffff,stroke:#538a68
+    style edge 0 stroke:#527dad,color:#527dad
+```
+
+| Directive | Purpose |
+| --- | --- |
+| styleDef NAME properties | Define a reusable named style |
+| styleDefault node TYPE properties | Set defaults for all nodes or a node type (e.g. class, state, actor, action, decision, start, end, artifact) |
+| styleDefault group TYPE properties | Set defaults for all groups or a group kind (group, partition, device, node, environment) |
+| styleDefault edge TYPE properties | Set defaults for all, solid or dashed connectors |
+| applyStyle node/group/edge ID NAME | Apply a named style to one element |
+| style node/group/edge ID properties | Override an individual element |
+
+Use `all` for every element in a target category. Precedence: broad defaults, type defaults, existing flowchart styles, named assignments, individual overrides; later rules at the same level win. The established flowchart `classDef`, `class`, `style ID` and `linkStyle` remain valid.
+
+| Property | Applicable elements |
+| --- | --- |
+| fill, stroke, color | Node or group surface, outline, text; stroke and color on connectors |
+| header-fill, header-color | Class and ER headers; composite state, swimlane, deployment and other group headers |
+| member-color, divider | Class members and ER attributes; section dividers (divider also applies to folded notes, subprocesses and group separators) |
+| key-fill, key-color | ER key badges |
+| lifeline | Sequence participant lifelines |
+| label-fill | Existing connector badges, including ER relationship cards and activity decision guards |
+| stroke-width, stroke-dasharray | Outline/connector width (0–8) and positive numeric dash pattern, where the notation allows |
+
+Opaque three- or six-digit hexadecimal fills receive automatic black/white text contrast when no explicit color is provided. Existing literal named/alpha colors remain accepted; specify a suitable text color for them. Custom colors stay literal in both themes. Unstyled elements keep theme tokens. Plain UML relationship labels remain plain; solid UML connectors cannot become dashed through shared style directives. Connector markers retain their notation. Arbitrary CSS, URLs and executable values are not supported.
+
+Typed node, group and edge data accept the same optional `DiagramStyle` object (camelCase keys: headerFill, headerColor, memberColor, keyFill, keyColor, labelFill, lifeline, divider, strokeWidth, dash). Chart families use their existing palettes and per-series/slice/task colors, described in CHARTS.md.
+
 ### Flowcharts
 
 ```diagram
@@ -206,7 +252,7 @@ Class declarations, generic labels, stereotypes, attributes and methods use sect
 ### State diagrams
 
 ```diagram
-stateDiagram-v2
+stateDiagram
     [*] --> Idle
     Idle --> Processing : ReceiveJob
     state Processing {
@@ -297,7 +343,7 @@ Gateway --- Order
 Order ..> Login : <<include>>
 ```
 
-The native header is usecase; usecase-beta is also accepted. Actors, elliptical use cases, nested system boundaries, associations and dashed include/extend relations are supported. Human actors are placed on the left and explicitly classified system actors on the right, outside the system boundaries, independently of relationship direction. Actors default to human; use `actor Gateway as "Payment Gateway" <<system>>` or `actor Gateway <<system>>` for non-human actors. Structured actor nodes use `actorKind: "human" | "system"`. All relationships use straight connectors. Actor-to-use-case associations use solid lines from the actor's torso to the actual ellipse outline, without arrowheads. Use `---` for associations; solid `-->` associations are normalized to the same UML style. Include and extend relations use dashed open arrows, while generalizations retain hollow triangles. Leaf boundaries compare vertical, aligned multi-column and staggered arrangements using relationships rather than declaration order. Candidate scoring evaluates internal dependencies and actor associations together, with the same actor placement used by the final layout. For up to six use cases and 18 local relationships, every permutation of the candidate slots is evaluated; larger boundaries use bounded local search. A small shortlist is rerouted and scored against actual straight connector geometry and label clearance for boundaries of up to 16 use cases and 40 local relationships. Dense inputs retain bounded center-line search. Hidden connectors and label collisions take precedence over crossings, length and compactness. A clear vertical arrangement remains preferred; wider layouts are selected when they improve readability. Search uses canonical node identities and stable tie-breaking. Dense layouts may have intersecting straight relationships. This is a native UML rendering, not Mermaid-generated SVG.
+The native header is usecase. Actors, elliptical use cases, nested system boundaries, associations and dashed include/extend relations are supported. Human actors are placed on the left and explicitly classified system actors on the right, outside the system boundaries, independently of relationship direction. Actors default to human; use `actor Gateway as "Payment Gateway" <<system>>` or `actor Gateway <<system>>` for non-human actors. Structured actor nodes use `actorKind: "human" | "system"`. All relationships use straight connectors. Actor-to-use-case associations use solid lines from the actor's torso to the actual ellipse outline, without arrowheads. Use `---` for associations; solid `-->` associations are normalized to the same UML style. Include and extend relations use dashed open arrows, while generalizations retain hollow triangles. Leaf boundaries compare vertical, aligned multi-column and staggered arrangements using relationships rather than declaration order. Candidate scoring evaluates internal dependencies and actor associations together, with the same actor placement used by the final layout. For up to six use cases and 18 local relationships, every permutation of the candidate slots is evaluated; larger boundaries use bounded local search. A small shortlist is rerouted and scored against actual straight connector geometry and label clearance for boundaries of up to 16 use cases and 40 local relationships. Dense inputs retain bounded center-line search. Hidden connectors and label collisions take precedence over crossings, length and compactness. A clear vertical arrangement remains preferred; wider layouts are selected when they improve readability. Search uses canonical node identities and stable tie-breaking. Dense layouts may have intersecting straight relationships. This is a native UML rendering, not Mermaid-generated SVG.
 
 ### Additional diagram families
 
@@ -312,7 +358,7 @@ The Diagram Playground includes working examples of each supported family:
 | mindmap | Indentation hierarchy, plain labels, rectangle and circular root labels |
 | gantt | Title, section, ISO dates, day durations, preceding-task dependencies, status and milestone |
 | pie | Title, quoted categories and nonnegative values |
-| xychart / xychart-beta | Title, category x-axis, optional numeric y-axis range, bar and line series |
+| xychart | Title, category x-axis, optional numeric y-axis range, bar and line series |
 
 Examples:
 
@@ -367,7 +413,7 @@ pie
 ```
 
 ```diagram
-xychart-beta
+xychart
     x-axis [Jan, Feb, Mar]
     y-axis "Requests" 0 --> 100
     bar [30, 52, 45]

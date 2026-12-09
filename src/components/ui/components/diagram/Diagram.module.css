@@ -136,6 +136,10 @@
   rx: var(--ss-card-radius);
   ry: var(--ss-card-radius);
 }
+.headerClip {
+  rx: var(--ss-card-radius);
+  ry: var(--ss-card-radius);
+}
 .divider,
 .gridLine {
   fill: none;

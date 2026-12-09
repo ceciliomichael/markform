@@ -554,6 +554,15 @@ export function DiagramCanvas({
     ...(layout?.nodes ?? []).map((node) => [node.node.id, node] as const),
     ...(layout?.groups ?? []).map((group) => [group.group.id, group] as const),
   ]);
+  const customWidths = [
+    ...new Set(
+      data.edges.flatMap((edge) =>
+        edge.style?.strokeWidth === undefined ? [] : [edge.style.strokeWidth],
+      ),
+    ),
+  ];
+  const edgeMarkerPrefix = (width: number) =>
+    markerPrefix + "-width-" + String(width).replace(".", "_");
   return (
     <svg
       {...props}
@@ -569,6 +578,14 @@ export function DiagramCanvas({
     >
       <title>{title}</title>
       <DiagramMarkers prefix={markerPrefix} markerStrokeWidth={strokeWidth} />
+      {customWidths.map((width) => (
+        <DiagramMarkers
+          key={width}
+          prefix={edgeMarkerPrefix(width)}
+          markerStrokeWidth={width}
+          customStrokeWidth={width}
+        />
+      ))}
       {data.extendedChart ? (
         <ExtendedChartCanvas model={data.extendedChart} metrics={metrics} />
       ) : data.kind === "gantt" ? (
@@ -595,35 +612,39 @@ export function DiagramCanvas({
                 key={node.node.id}
                 className={s.lifeline}
                 data-lifeline-id={node.node.id}
+                style={{
+                  stroke: node.node.style?.lifeline,
+                  strokeOpacity: node.node.style?.lifeline ? 1 : undefined,
+                }}
                 d={`M${node.x + node.width / 2} ${node.y + node.height}V${layout.height - 24}`}
               />
             ))}
           {layout?.edges.map((edge, i) => {
+            const customWidth = edge.edge.style?.strokeWidth;
+            const edgeWidth = customWidth ?? strokeWidth;
             const inset = (start: boolean) => {
               const marker = start ? edge.edge.start : edge.edge.end;
               if (!marker) return 0;
               if (data.kind === "sequence")
-                return (1 + (marker === "arrow" ? 0 : strokeWidth)) / 2;
+                return (1 + (marker === "arrow" ? 0 : edgeWidth)) / 2;
               const node = bounds.get(start ? edge.edge.from : edge.edge.to);
               if (!node) return 0;
               const point = edge.points[start ? 0 : edge.points.length - 1];
               const toward =
                 edge.curve?.[start ? 0 : 1] ??
                 edge.points[start ? 1 : edge.points.length - 2];
-              return markerContactInset(
-                node,
-                point,
-                toward,
-                marker,
-                strokeWidth,
-              );
+              return markerContactInset(node, point, toward, marker, edgeWidth);
             };
             return (
               <DiagramEdge
                 key={i}
                 edge={edge}
-                markerPrefix={markerPrefix}
-                markerStrokeWidth={strokeWidth}
+                markerPrefix={
+                  customWidth === undefined
+                    ? markerPrefix
+                    : edgeMarkerPrefix(customWidth)
+                }
+                markerStrokeWidth={edgeWidth}
                 startInset={inset(true)}
                 endInset={inset(false)}
               />

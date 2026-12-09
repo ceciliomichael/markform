@@ -2,17 +2,22 @@
 
 import {
   LuBookOpen,
-  LuBot,
-  LuChevronDown,
   LuDownload,
   LuFilePlus2,
   LuFolderOpen,
+  LuGithub,
+  LuLayoutGrid,
+  LuMenu,
+  LuMonitorDown,
   LuMoon,
+  LuSparkles,
   LuSun,
   LuWorkflow,
 } from "react-icons/lu";
+import { RepositoryLink } from "@/components/RepositoryLink";
 import { Button, IconButton } from "@/components/ui/components/button/Button";
 import { DropdownMenu } from "@/components/ui/components/dropdown-menu/DropdownMenu";
+import { useInstallApp } from "@/features/pwa/useInstallApp";
 import type { StudioTheme } from "./documentStorage";
 import styles from "./StudioHeader.module.css";
 
@@ -35,6 +40,40 @@ export function StudioHeader({
   onExamples,
   onInstructions,
 }: StudioHeaderProps) {
+  const dark = theme === "dark";
+  const { canInstall, install } = useInstallApp();
+  const fileItems = [
+    {
+      id: "new",
+      label: "New document",
+      icon: <LuFilePlus2 />,
+      onSelect: onNew,
+    },
+    {
+      id: "import",
+      label: "Import Markdown",
+      icon: <LuFolderOpen />,
+      onSelect: onImport,
+    },
+    {
+      id: "download",
+      label: "Download Markdown",
+      icon: <LuDownload />,
+      onSelect: onDownload,
+    },
+    ...(canInstall
+      ? [
+          {
+            id: "install",
+            label: "Install Markform",
+            icon: <LuMonitorDown />,
+            separatorBefore: true,
+            onSelect: install,
+          },
+        ]
+      : []),
+  ];
+
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
@@ -46,36 +85,11 @@ export function StudioHeader({
           <span>Powered by Softsurface UI</span>
         </div>
       </div>
-      <div className={styles.actions}>
+      <div className={styles.documentActions}>
         <DropdownMenu
           label="File"
           triggerProps={{ variant: "ghost", size: "sm" }}
-          triggerContent={
-            <>
-              <span>File</span>
-              <LuChevronDown />
-            </>
-          }
-          items={[
-            {
-              id: "new",
-              label: "New document",
-              icon: <LuFilePlus2 />,
-              onSelect: onNew,
-            },
-            {
-              id: "import",
-              label: "Import Markdown",
-              icon: <LuFolderOpen />,
-              onSelect: onImport,
-            },
-            {
-              id: "download",
-              label: "Download Markdown",
-              icon: <LuDownload />,
-              onSelect: onDownload,
-            },
-          ]}
+          items={fileItems}
         />
         <Button size="sm" variant="ghost" onClick={onExamples}>
           Examples
@@ -83,27 +97,86 @@ export function StudioHeader({
         <Button
           size="sm"
           variant="ghost"
-          leadingIcon={<LuBookOpen />}
-          onClick={() => window.open("/docs", "_blank", "noopener,noreferrer")}
+          aria-label="AI instructions"
+          onClick={onInstructions}
         >
-          Docs
+          AI guide
         </Button>
+      </div>
+      <div className={styles.utilityActions}>
+        <a
+          className={styles.utilityLink}
+          href="/docs"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Documentation (opens in a new tab)"
+          title="Documentation"
+        >
+          <LuBookOpen aria-hidden="true" />
+        </a>
         <IconButton
           size="sm"
           variant="ghost"
-          label={theme === "dark" ? "Use light theme" : "Use dark theme"}
-          onClick={() => onThemeChange(theme === "dark" ? "light" : "dark")}
+          label={dark ? "Use light theme" : "Use dark theme"}
+          title={dark ? "Use light theme" : "Use dark theme"}
+          onClick={() => onThemeChange(dark ? "light" : "dark")}
         >
-          {theme === "dark" ? <LuSun /> : <LuMoon />}
+          {dark ? <LuSun /> : <LuMoon />}
         </IconButton>
-        <Button
-          size="sm"
-          variant="primary"
-          leadingIcon={<LuBot />}
-          onClick={onInstructions}
+        <RepositoryLink />
+      </div>
+      <div className={styles.mobileActions}>
+        <IconButton
+          size="lg"
+          variant="ghost"
+          label={dark ? "Use light theme" : "Use dark theme"}
+          title={dark ? "Use light theme" : "Use dark theme"}
+          onClick={() => onThemeChange(dark ? "light" : "dark")}
         >
-          AI instructions
-        </Button>
+          {dark ? <LuSun /> : <LuMoon />}
+        </IconButton>
+        <DropdownMenu
+          label="Open workspace menu"
+          iconOnly
+          align="end"
+          triggerContent={<LuMenu />}
+          triggerProps={{ variant: "ghost", size: "lg" }}
+          items={[
+            ...fileItems,
+            {
+              id: "examples",
+              label: "Examples",
+              icon: <LuLayoutGrid />,
+              separatorBefore: true,
+              onSelect: onExamples,
+            },
+            {
+              id: "ai",
+              label: "AI guide",
+              icon: <LuSparkles />,
+              onSelect: onInstructions,
+            },
+            {
+              id: "docs",
+              label: "Documentation",
+              icon: <LuBookOpen />,
+              separatorBefore: true,
+              href: "/docs",
+              renderLink: (props) => (
+                <a {...props} target="_blank" rel="noopener noreferrer" />
+              ),
+            },
+            {
+              id: "github",
+              label: "GitHub repository",
+              icon: <LuGithub />,
+              href: "https://github.com/ceciliomichael/markform",
+              renderLink: (props) => (
+                <a {...props} target="_blank" rel="noopener noreferrer" />
+              ),
+            },
+          ]}
+        />
       </div>
     </header>
   );

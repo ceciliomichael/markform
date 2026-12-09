@@ -68,6 +68,15 @@ export const docsTopics: DocsTopic[] = [
     keywords: "badge kbd tabs accordion details timeline toc",
   },
   {
+    id: "diagram-styling",
+    title: "Diagram styling",
+    group: "Diagrams",
+    description:
+      "Customize colors, headers, borders, lifelines and relationships across every diagram family.",
+    keywords:
+      "styleDef styleDefault applyStyle fill stroke color header-fill UML colors",
+  },
+  {
     id: "flowchart",
     title: "Flowchart",
     group: "Diagrams",
@@ -109,7 +118,7 @@ export const docsTopics: DocsTopic[] = [
     title: "State diagram",
     group: "Diagrams",
     description: "Represent lifecycles, transitions, and composite states.",
-    keywords: "stateDiagram-v2 fork join pseudostate",
+    keywords: "stateDiagram fork join pseudostate",
   },
   {
     id: "er",
@@ -153,7 +162,7 @@ export const docsTopics: DocsTopic[] = [
     title: "XY chart",
     group: "Charts",
     description: "Compare bar and line series across categories.",
-    keywords: "xychart-beta x-axis y-axis palette color",
+    keywords: "xychart x-axis y-axis palette color",
   },
   {
     id: "area",

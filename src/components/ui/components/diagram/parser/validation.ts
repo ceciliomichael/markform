@@ -62,10 +62,23 @@ export function parseStyle(input: string, line: number): DiagramStyle {
   for (const part of input.replace(/;$/, "").split(",")) {
     const [key, ...rest] = part.trim().split(":");
     const value = rest.join(":").trim();
-    if (key === "fill" || key === "stroke" || key === "color") {
+    const colorKeys = {
+      fill: "fill",
+      stroke: "stroke",
+      color: "color",
+      "header-fill": "headerFill",
+      "header-color": "headerColor",
+      "member-color": "memberColor",
+      divider: "divider",
+      "key-fill": "keyFill",
+      "key-color": "keyColor",
+      lifeline: "lifeline",
+      "label-fill": "labelFill",
+    } as const;
+    if (Object.hasOwn(colorKeys, key)) {
       if (!safeColor(value))
         syntaxError(line, "Only literal CSS colors are supported.");
-      result[key] = value;
+      result[colorKeys[key as keyof typeof colorKeys]] = value;
     } else if (key === "stroke-width") {
       const width = Number(value.replace(/px$/, ""));
       if (!Number.isFinite(width) || width < 0 || width > 8)
@@ -73,7 +86,8 @@ export function parseStyle(input: string, line: number): DiagramStyle {
       result.strokeWidth = width;
     } else if (
       key === "stroke-dasharray" &&
-      /^\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?)*$/.test(value)
+      /^\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?)*$/.test(value) &&
+      value.split(/\s+/).some((part) => Number(part) > 0)
     ) {
       result.dash = value;
     } else syntaxError(line, "Unsupported style: " + key);
@@ -326,7 +340,19 @@ export function validateData(data: DiagramData): DiagramData {
   return data;
 }
 function validateStyle(style: DiagramStyle) {
-  for (const value of [style.fill, style.stroke, style.color])
+  for (const value of [
+    style.fill,
+    style.stroke,
+    style.color,
+    style.headerFill,
+    style.headerColor,
+    style.memberColor,
+    style.divider,
+    style.keyFill,
+    style.keyColor,
+    style.lifeline,
+    style.labelFill,
+  ])
     if (value !== undefined && !safeColor(value))
       throw new Error("Only literal CSS colors are supported.");
   if (
@@ -338,7 +364,8 @@ function validateStyle(style: DiagramStyle) {
     throw new Error("Invalid stroke width.");
   if (
     style.dash !== undefined &&
-    !/^\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?)*$/.test(style.dash)
+    (!/^\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?)*$/.test(style.dash) ||
+      !style.dash.split(/\s+/).some((part) => Number(part) > 0))
   )
     throw new Error("Invalid dash pattern.");
 }

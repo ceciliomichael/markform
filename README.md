@@ -27,6 +27,12 @@ Markform has a searchable documentation guide if you prefer to write diagrams yo
 
 The current document is saved in your browser. You can import and download Markdown files whenever you need to keep or share a copy. Markform does not require an account or a built-in AI service.
 
+## Install Markform
+
+On supported desktop and Android browsers, choose **Install Markform** from the File or mobile workspace menu when available, or use the browser's install command. On iPhone or iPad, use Safari's Share menu and Add to Home Screen.
+
+After the first successful online load and offline setup, the editor, diagrams, charts and AI syntax guide work offline. Documentation pages and externally hosted images require a connection. Your document remains in local browser storage; download Markdown copies for backups. Installation requires HTTPS or localhost. Close all Markform windows and reopen to activate a downloaded update.
+
 ## Run locally
 
 ```sh

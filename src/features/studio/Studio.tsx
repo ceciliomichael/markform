@@ -8,21 +8,22 @@ import {
 } from "react";
 import {
   LuCheck,
-  LuCopy,
   LuExpand,
   LuMinimize,
   LuPanelLeft,
   LuPanelRight,
 } from "react-icons/lu";
+import { AppDialog } from "@/components/AppDialog";
 import { Button, IconButton } from "@/components/ui/components/button/Button";
-import { Dialog } from "@/components/ui/components/dialog/Dialog";
 import {
   Resizable,
   ResizableHandle,
   ResizablePanel,
 } from "@/components/ui/components/resizable/Resizable";
 import { Toast } from "@/components/ui/components/toast/Toast";
+import { Tooltip } from "@/components/ui/components/tooltip/Tooltip";
 import { AgentInstructionsDialog } from "./AgentInstructionsDialog";
+import { CopyButton } from "./CopyButton";
 import { ExamplesDialog } from "./ExamplesDialog";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { MarkdownPreview } from "./MarkdownPreview";
@@ -72,6 +73,10 @@ export function Studio() {
   const input = useRef<HTMLInputElement>(null);
   const noticeId = useRef(0);
   const visiblePanel = isMobile ? mobilePanel : expanded;
+  const editorExpandLabel =
+    expanded === "editor" ? "Restore split view" : "Expand Markdown editor";
+  const previewExpandLabel =
+    expanded === "preview" ? "Restore split view" : "Expand preview";
 
   function notify(text: string) {
     noticeId.current += 1;
@@ -84,15 +89,6 @@ export function Studio() {
       return;
     }
     setPending(next);
-  }
-
-  async function copySource() {
-    try {
-      await navigator.clipboard.writeText(source);
-      notify("Markdown copied");
-    } catch {
-      notify("Clipboard unavailable. Select and copy the source manually.");
-    }
   }
 
   function download() {
@@ -177,24 +173,19 @@ export function Studio() {
               <strong>Markdown editor</strong>
             </div>
             <div className={styles.panelActions}>
-              <Button
-                variant="ghost"
-                size="sm"
-                leadingIcon={<LuCopy />}
-                onClick={copySource}
-              >
-                Copy
-              </Button>
-              <IconButton
-                variant="ghost"
-                size="sm"
-                label={
-                  expanded === "editor" ? "Restore split view" : "Expand editor"
-                }
-                onClick={() => toggleExpanded("editor")}
-              >
-                {expanded === "editor" ? <LuMinimize /> : <LuExpand />}
-              </IconButton>
+              <CopyButton text={source} iconOnly />
+              {!isMobile && (
+                <Tooltip content={editorExpandLabel} side="top">
+                  <IconButton
+                    variant="ghost"
+                    size="sm"
+                    label={editorExpandLabel}
+                    onClick={() => toggleExpanded("editor")}
+                  >
+                    {expanded === "editor" ? <LuMinimize /> : <LuExpand />}
+                  </IconButton>
+                </Tooltip>
+              )}
             </div>
           </div>
           <MarkdownEditor value={source} onChange={setSource} />
@@ -214,22 +205,21 @@ export function Studio() {
           <div className={styles.panelHeader}>
             <div className={styles.panelTitle}>
               <LuPanelRight aria-hidden="true" />
-              <strong>Live preview</strong>
-              <span className={styles.liveDot} aria-hidden="true" />
+              <strong>Preview</strong>
             </div>
             <div className={styles.panelActions}>
-              <IconButton
-                variant="ghost"
-                size="sm"
-                label={
-                  expanded === "preview"
-                    ? "Restore split view"
-                    : "Expand preview"
-                }
-                onClick={() => toggleExpanded("preview")}
-              >
-                {expanded === "preview" ? <LuMinimize /> : <LuExpand />}
-              </IconButton>
+              {!isMobile && (
+                <Tooltip content={previewExpandLabel} side="top">
+                  <IconButton
+                    variant="ghost"
+                    size="sm"
+                    label={previewExpandLabel}
+                    onClick={() => toggleExpanded("preview")}
+                  >
+                    {expanded === "preview" ? <LuMinimize /> : <LuExpand />}
+                  </IconButton>
+                </Tooltip>
+              )}
             </div>
           </div>
           <MarkdownPreview content={preview} />
@@ -288,9 +278,9 @@ export function Studio() {
       <AgentInstructionsDialog
         open={instructionsOpen}
         onOpenChange={setInstructionsOpen}
-        onNotify={notify}
       />
-      <Dialog
+      <AppDialog
+        mobile="sheet"
         open={pending !== null}
         onOpenChange={(open) => {
           if (!open) setPending(null);

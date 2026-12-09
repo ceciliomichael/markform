@@ -28,10 +28,15 @@ export function parseActivityDiagram(lines: SourceLine[]): DiagramData {
     );
   }
 
-  function add(type: NodeType, label = "") {
+  function add(type: NodeType, label = "", explicitId?: string) {
     if (nodes.length >= 100)
       fail("Activity diagram exceeds the 100-node limit.");
-    const id = "$activity-" + (nodes.length + 1);
+    const id = explicitId ?? "$activity-" + (nodes.length + 1);
+    if (
+      nodes.some((node) => node.id === id) ||
+      groups.some((group) => group.id === id)
+    )
+      fail("Duplicate activity ID: " + id);
     nodes.push({ id, type, label: cleanLabel(label), group: lane });
     return id;
   }
@@ -65,14 +70,23 @@ export function parseActivityDiagram(lines: SourceLine[]): DiagramData {
       }
       if (
         (match = /^\|([^|]+)\|$/.exec(text)) ||
+        (match = /^partition\s+"([^"]+)"\s+as\s+([\w-]+)$/.exec(text)) ||
         (match = /^partition\s+(.+)$/.exec(text))
       ) {
         const label = cleanLabel(match[1]);
         if (!label) fail("Partition requires a name.");
-        let group = groups.find((item) => item.label === label);
+        const explicitId = match[2];
+        let group = groups.find((item) =>
+          explicitId ? item.id === explicitId : item.label === label,
+        );
+        if (group && group.label !== label)
+          fail("Conflicting partition ID: " + explicitId);
         if (!group) {
+          const id = explicitId ?? "$lane-" + (groups.length + 1);
+          if (nodes.some((node) => node.id === id))
+            fail("Duplicate activity ID: " + id);
           group = {
-            id: "$lane-" + (groups.length + 1),
+            id,
             label,
             kind: "partition",
           };
@@ -94,8 +108,8 @@ export function parseActivityDiagram(lines: SourceLine[]): DiagramData {
         connect(tails, add("end"));
         tails = [];
         index++;
-      } else if ((match = /^:(.+);$/.exec(text))) {
-        const id = add("action", match[1]);
+      } else if ((match = /^:(.+);(?:\s+as\s+([\w-]+))?$/.exec(text))) {
+        const id = add("action", match[1], match[2]);
         connect(tails, id);
         tails = [{ id }];
         index++;
@@ -109,9 +123,12 @@ export function parseActivityDiagram(lines: SourceLine[]): DiagramData {
         edges.push({ from: tails[0].id, to: id, dashed: true });
         index++;
       } else if (
-        (match = /^if\s*\((.+)\)\s*then\s*(?:\(([^()]*)\))?$/.exec(text))
+        (match =
+          /^if\s*\((.+)\)\s*then\s*(?:\(([^()]*)\))?(?:\s+as\s+([\w-]+))?$/.exec(
+            text,
+          ))
       ) {
-        const decision = add("decision", match[1]);
+        const decision = add("decision", match[1], match[3]);
         const branchLane = lane;
         connect(tails, decision);
         const positive = guard(match[2] || "yes");

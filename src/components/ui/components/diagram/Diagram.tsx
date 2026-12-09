@@ -314,6 +314,7 @@ export function DiagramPreview(props: DiagramPreviewProps) {
 }
 export type {
   DiagramData,
+  DiagramStyle,
   DiagramNodeData,
   DiagramEdgeData,
   DiagramGroupData,

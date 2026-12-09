@@ -1,22 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LuCopy, LuExternalLink } from "react-icons/lu";
+import { LuExternalLink } from "react-icons/lu";
+import { AppDialog } from "@/components/AppDialog";
 import { Button } from "@/components/ui/components/button/Button";
-import { Dialog } from "@/components/ui/components/dialog/Dialog";
 import { Textarea } from "@/components/ui/components/input/Input";
+import { CopyButton } from "./CopyButton";
 import styles from "./Studio.module.css";
 
 interface AgentInstructionsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onNotify: (message: string) => void;
 }
 
 export function AgentInstructionsDialog({
   open,
   onOpenChange,
-  onNotify,
 }: AgentInstructionsDialogProps) {
   const [instructions, setInstructions] = useState("");
   const [failed, setFailed] = useState(false);
@@ -37,19 +36,8 @@ export function AgentInstructionsDialog({
     return () => controller.abort();
   }, [open]);
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(instructions);
-      onNotify("AI instructions copied");
-    } catch {
-      onNotify(
-        "Clipboard unavailable. Select and copy the instructions manually.",
-      );
-    }
-  }
-
   return (
-    <Dialog
+    <AppDialog
       open={open}
       onOpenChange={onOpenChange}
       title="Create diagrams with AI"
@@ -66,14 +54,13 @@ export function AgentInstructionsDialog({
           >
             Open guide
           </Button>
-          <Button
+          <CopyButton
+            text={instructions}
+            label="Copy AI instructions"
             variant="primary"
-            leadingIcon={<LuCopy />}
-            onClick={copy}
+            size="md"
             disabled={!instructions || failed}
-          >
-            Copy AI instructions
-          </Button>
+          />
         </>
       }
     >
@@ -94,6 +81,6 @@ export function AgentInstructionsDialog({
           }
         />
       </div>
-    </Dialog>
+    </AppDialog>
   );
 }

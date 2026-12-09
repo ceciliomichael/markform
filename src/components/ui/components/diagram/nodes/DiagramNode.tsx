@@ -1,4 +1,8 @@
 import type { ElementProps } from "../../../utilities/types";
+import {
+  contrastText,
+  safeChartColor,
+} from "../../charts/internal/chartColors";
 import type { DiagramTextMetrics, PositionedNode } from "../types";
 import { nodeTextLines } from "../layout/textMetrics";
 import s from "../Diagram.module.css";
@@ -67,7 +71,18 @@ export function DiagramNode({
     strokeWidth: data.style?.strokeWidth,
     strokeDasharray: data.style?.dash,
   };
-  const textColor = data.style?.color;
+  const textColor =
+    data.style?.color ??
+    (safeChartColor(data.style?.fill)
+      ? contrastText(data.style.fill)
+      : undefined);
+  const headerColor =
+    data.style?.headerColor ??
+    data.style?.color ??
+    (safeChartColor(data.style?.headerFill)
+      ? contrastText(data.style.headerFill)
+      : textColor);
+  const dividerPaint = { stroke: data.style?.divider ?? data.style?.stroke };
   const isSectioned = type === "class" || type === "entity";
   const radius = type === "terminal" ? h / 2 : undefined;
   const labelY =
@@ -97,7 +112,11 @@ export function DiagramNode({
             style={paint}
             d={`M0 0H${w - 14}L${w} 14V${h}H0Z`}
           />
-          <path className={s.divider} d={`M${w - 14} 0V14H${w}`} />
+          <path
+            className={s.divider}
+            style={dividerPaint}
+            d={`M${w - 14} 0V14H${w}`}
+          />
         </g>
       );
       break;
@@ -153,8 +172,15 @@ export function DiagramNode({
       break;
     case "actor":
       shape = (
-        <g className={s.actor} fill="none">
-          <circle cx={w / 2} cy={9} r={8} />
+        <g
+          className={s.actor}
+          fill="none"
+          style={{
+            stroke: data.style?.stroke ?? data.style?.color,
+            strokeWidth: data.style?.strokeWidth,
+          }}
+        >
+          <circle cx={w / 2} cy={9} r={8} style={{ fill: data.style?.fill }} />
           <path
             d={`M${w / 2} 17V40M${w / 2 - 17} 25H${w / 2 + 17}M${w / 2} 40L${w / 2 - 15} 56M${w / 2} 40L${w / 2 + 15} 56`}
           />
@@ -164,7 +190,15 @@ export function DiagramNode({
     case "fork":
     case "join":
       shape = (
-        <rect className={s.solidNode} x={0} y={0} width={w} height={h} rx={0} />
+        <rect
+          className={s.solidNode}
+          x={0}
+          y={0}
+          width={w}
+          height={h}
+          rx={0}
+          style={paint}
+        />
       );
       break;
     case "start":
@@ -172,13 +206,23 @@ export function DiagramNode({
       shape = (
         <g>
           {type === "end" && (
-            <circle className={s.endRing} cx={w / 2} cy={h / 2} r={w / 2 - 1} />
+            <circle
+              className={s.endRing}
+              cx={w / 2}
+              cy={h / 2}
+              r={w / 2 - 1}
+              style={{
+                stroke: data.style?.stroke,
+                strokeWidth: data.style?.strokeWidth,
+              }}
+            />
           )}
           <circle
             className={s.solidNode}
             cx={w / 2}
             cy={h / 2}
             r={w / 2 - (type === "end" ? 5 : 0)}
+            style={paint}
           />
         </g>
       );
@@ -199,7 +243,11 @@ export function DiagramNode({
             }}
           />
           {type === "subprocess" && (
-            <path className={s.divider} d={`M12 0V${h}M${w - 12} 0V${h}`} />
+            <path
+              className={s.divider}
+              style={dividerPaint}
+              d={`M12 0V${h}M${w - 12} 0V${h}`}
+            />
           )}
         </g>
       );
@@ -216,6 +264,16 @@ export function DiagramNode({
       data-node-type={type}
     >
       {shape}
+      {type === "class" && data.style?.headerFill && (
+        <rect
+          data-node-header=""
+          x={1}
+          y={1}
+          width={Math.max(0, w - 2)}
+          height={Math.max(0, Math.min(h - 2, headerHeight + 15))}
+          fill={data.style.headerFill}
+        />
+      )}
       {type === "entity" ? (
         <EntityAttributes node={node} metrics={metrics} />
       ) : isSectioned ? (
@@ -229,7 +287,7 @@ export function DiagramNode({
               }
               metrics={metrics}
               className={s.mutedText}
-              fill={textColor}
+              fill={headerColor}
             />
           )}
           <DiagramText
@@ -242,7 +300,7 @@ export function DiagramNode({
             }
             metrics={metrics}
             weight={600}
-            fill={textColor}
+            fill={headerColor}
           />
           {[lines.attributes, lines.methods]
             .filter((section) => section.length)
@@ -252,14 +310,18 @@ export function DiagramNode({
               offset += section.length * metrics.lineHeight + 16;
               return (
                 <g key={index}>
-                  <path className={s.divider} d={`M0 ${y}H${w}`} />
+                  <path
+                    className={s.divider}
+                    style={dividerPaint}
+                    d={`M0 ${y}H${w}`}
+                  />
                   <DiagramText
                     lines={section}
                     centerX={12}
                     centerY={y + 8 + (section.length * metrics.lineHeight) / 2}
                     metrics={metrics}
                     align="start"
-                    fill={textColor}
+                    fill={data.style?.memberColor ?? textColor}
                   />
                 </g>
               );

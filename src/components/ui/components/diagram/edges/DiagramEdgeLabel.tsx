@@ -5,6 +5,10 @@ import { placeMultiplicity } from "../layout/edgeLabelLayout";
 import { DiagramText } from "../nodes/DiagramNode";
 import s from "../Diagram.module.css";
 import { relationshipText } from "../utilities/umlNotation";
+import {
+  contrastText,
+  safeChartColor,
+} from "../../charts/internal/chartColors";
 export interface DiagramEdgeLabelProps extends ElementProps<"g", "children"> {
   edge: PositionedEdge;
   metrics: DiagramTextMetrics;
@@ -19,6 +23,12 @@ export function DiagramEdgeLabel({
   const { label } = edge;
   const text = edge.edge.label;
   const displayText = text;
+  const style = edge.edge.style;
+  const color =
+    style?.color ??
+    (safeChartColor(style?.labelFill)
+      ? contrastText(style.labelFill)
+      : undefined);
   const tone = /^(yes|true)(?:$|:)/i.test(text ?? "")
     ? "success"
     : /^(no|false)(?:$|:)/i.test(text ?? "")
@@ -42,6 +52,7 @@ export function DiagramEdgeLabel({
             />
             <rect
               className={s.multiplicity}
+              style={{ fill: style?.labelFill, stroke: style?.stroke }}
               width={box.width}
               height={box.height}
             />
@@ -54,6 +65,7 @@ export function DiagramEdgeLabel({
           metrics={metrics}
           weight={500}
           className={plain ? s.label : s.badgeText}
+          fill={plain ? style?.color : color}
         />
       </g>
     );
@@ -76,6 +88,7 @@ export function DiagramEdgeLabel({
               />
               <rect
                 className={s.badge}
+                style={{ fill: style?.labelFill, stroke: style?.stroke }}
                 width={label.width}
                 height={label.height}
               />
@@ -93,6 +106,7 @@ export function DiagramEdgeLabel({
             metrics={metrics}
             weight={500}
             className={plain ? s.label : s.badgeText}
+            fill={plain ? style?.color : color}
           />
         </g>
       )}

@@ -22,5 +22,7 @@ flowchart TD
 - [Full AI generation guide](/llms-full.txt)
 - [Human-readable documentation](/docs)
 - [Diagram syntax](/docs/flowchart)
+- [Shared diagram styling](/docs/diagram-styling)
+- [GitHub repository](https://github.com/ceciliomichael/markform)
 - [Chart syntax and examples](/docs/area)
 - [Markform](/)

@@ -44,17 +44,63 @@ Use exactly one of source or data. Both paths use the same native layout and ren
 | --- | --- |
 | source | Text diagram definition |
 | data | Structured DiagramData; alternative to source |
-| title | Accessible and visible title; defaults to Diagram |
+| title | Accessible title, inline heading and PNG filename; defaults to Diagram |
 | showSource | Show the source toggle (default true) |
 | className, style, ref, id, ARIA/data | Forwarded to the outer Card div |
 
-The viewer starts at a readable 85% to 100% scale, using scrolling and mouse drag panning for large diagrams. Hold Control and scroll over the diagram canvas to zoom toward the pointer instead of zooming the browser; ordinary scrolling remains available for panning. Focus or hover the diagram, hold Space and drag to pan when the diagram overflows its viewport. Manual zoom ranges from 25% to 300% of natural size; Fit to view may use a smaller scale to show the entire diagram, and Reset zoom restores the responsive default and scroll position. The viewer also supports source copy, expanded Dialog preview and Copy as image. Copy as image writes a PNG of the entire diagram to the clipboard with resolved presentation styles and the current theme, independently of viewer zoom. It renders at up to 2× natural resolution, capped at 4096 pixels on the longest side. The browser must support image clipboard writing in a secure context and permit the operation. Custom web fonts are not embedded in the serialized SVG used for rasterization. The live SVG inherits the application theme and font. Font measurement is deterministic on the server, then updated using the browser's actual font metrics.
+The inline viewer starts centered at a readable 85% to 100% scale (Gantt starts at natural scale). Expand diagram opens a full-viewport native Dialog with a single stationary toolbar without a visible title or separate header, an accessible dialog name, a close button at the far right, and a canvas filling the remaining height, centered and fitted. Inline and expanded zoom and pan are independent; closing the expanded viewer preserves the inline view. Each new expanded session starts fitted. Drag with a mouse or touch, use Space + drag, or focus the canvas and use arrow keys (Shift + arrow moves farther). The fixed viewport clips the diagram and moves it with camera coordinates, even when the diagram fits entirely inside the viewport. Wheel and trackpad input pans directly; Shift + wheel moves horizontally. Panning does not change zoom or allocate scrollable space. The camera has no scrollbars; OverlayScrollbars continues to serve ordinary scrolling surfaces. The canvas uses grab/grabbing cursors. Hold Control and scroll over the canvas to zoom around the pointer instead of zooming the browser. Manual zoom normally ranges from 25% to 300% of natural size; Fit and center may use a smaller scale to show the entire diagram. Fit and center is the single action that restores the fitted scale and centers the complete diagram in either viewer. The initial inline readable scale remains unchanged. Escape closes the expanded viewer. The zoom percentage is informational and never gains focus decoration. Genuine keyboard navigation shows a small internal canvas focus marker, while pointer dragging, Space and modifier keys do not. Forced-colors mode retains a system outline. The viewer also supports source copy, Copy as image and Save image. Both image actions use the same lossless PNG rasterizer with resolved presentation styles and the current theme. They export the entire diagram, independently of viewer zoom and pan, at 2× natural resolution or a proportionally reduced scale to cap the longest side at 4096 pixels. Save image downloads a PNG named after the sanitized effective diagram title, falling back to diagram.png when no usable title exists. Copy as image requires browser support for image clipboard writing in a secure context and permission; Save image does not require clipboard permission. Both controls are available inline and in fullscreen. Custom web fonts are not embedded in the serialized SVG used for rasterization. The live SVG inherits the application theme and font. Font measurement is deterministic on the server, then updated using the browser's actual font metrics.
 
 Markdown supports both the native `diagram` fence and the `mermaid` fence for the documented compatible syntax. Neither fence loads Mermaid. Install Markdown for this integration; install Diagram alone if Markdown is unnecessary. Existing direct MermaidDiagram consumers must switch to Diagram and remove obsolete copied Mermaid files and unused dependencies. Review local changes before updating source.
 
 ## Supported grammar
 
 This is our own grammar, not a complete implementation of Mermaid. The following subset is supported. Unsupported declarations report the source line rather than silently substituting another diagram type. Blank lines and whole-line %% comments are ignored. Prefer one statement per line.
+
+### Shared diagram styling
+
+All nine diagram families support the same optional style directives after their structural statements. Use explicit element identifiers, or quote a unique node/group label for generated IDs. Duplicate labels must be disambiguated by IDs. Edge indices are zero-based in the parsed relationship order, including generated activity or mind-map edges. In activity diagrams, `:Validate order; as Validate`, `if (Accepted?) then (yes) as Decision`, and `partition "Order service" as Service` declare stable styling identifiers. Mind-map nodes can use `api[API]`; use-case boundaries can use `systemBoundary System [Order management]`.
+
+```diagram
+deploymentDiagram
+    device Cloud as "Cloud infrastructure" {
+        node API as "API server" {
+            artifact Service as "Order API"
+        }
+        node DB as "Database server"
+    }
+    API --> DB : SQL
+    styleDef service fill:#dceee3,stroke:#86ad96,header-fill:#b9dec8
+    styleDefault group device fill:#edf2fa,stroke:#8195b1
+    applyStyle group API service
+    style group DB fill:#f7e8cf,stroke:#b9a077
+    style node Service fill:#ffffff,stroke:#538a68
+    style edge 0 stroke:#527dad,color:#527dad
+```
+
+| Directive | Purpose |
+| --- | --- |
+| styleDef NAME properties | Define a reusable named style |
+| styleDefault node TYPE properties | Set defaults for all nodes or a node type (e.g. class, state, actor, action, decision, start, end, artifact) |
+| styleDefault group TYPE properties | Set defaults for all groups or a group kind (group, partition, device, node, environment) |
+| styleDefault edge TYPE properties | Set defaults for all, solid or dashed connectors |
+| applyStyle node/group/edge ID NAME | Apply a named style to one element |
+| style node/group/edge ID properties | Override an individual element |
+
+Use `all` for every element in a target category. Precedence: broad defaults, type defaults, existing flowchart styles, named assignments, individual overrides; later rules at the same level win. The established flowchart `classDef`, `class`, `style ID` and `linkStyle` remain valid.
+
+| Property | Applicable elements |
+| --- | --- |
+| fill, stroke, color | Node or group surface, outline, text; stroke and color on connectors |
+| header-fill, header-color | Class and ER headers; composite state, swimlane, deployment and other group headers |
+| member-color, divider | Class members and ER attributes; section dividers (divider also applies to folded notes, subprocesses and group separators) |
+| key-fill, key-color | ER key badges |
+| lifeline | Sequence participant lifelines |
+| label-fill | Existing connector badges, including ER relationship cards and activity decision guards |
+| stroke-width, stroke-dasharray | Outline/connector width (0–8) and positive numeric dash pattern, where the notation allows |
+
+Opaque three- or six-digit hexadecimal fills receive automatic black/white text contrast when no explicit color is provided. Existing literal named/alpha colors remain accepted; specify a suitable text color for them. Custom colors stay literal in both themes. Unstyled elements keep theme tokens. Plain UML relationship labels remain plain; solid UML connectors cannot become dashed through shared style directives. Connector markers retain their notation. Arbitrary CSS, URLs and executable values are not supported.
+
+Typed node, group and edge data accept the same optional `DiagramStyle` object (camelCase keys: headerFill, headerColor, memberColor, keyFill, keyColor, labelFill, lifeline, divider, strokeWidth, dash). Chart families use their existing palettes and per-series/slice/task colors, described in CHARTS.md.
 
 ### Flowcharts
 
@@ -108,7 +154,7 @@ Class declarations, generic labels, stereotypes, attributes and methods use sect
 ### State diagrams
 
 ```diagram
-stateDiagram-v2
+stateDiagram
     [*] --> Idle
     Idle --> Processing : ReceiveJob
     state Processing {
@@ -199,7 +245,7 @@ Gateway --- Order
 Order ..> Login : <<include>>
 ```
 
-The native header is usecase; usecase-beta is also accepted. Actors, elliptical use cases, nested system boundaries, associations and dashed include/extend relations are supported. Human actors are placed on the left and explicitly classified system actors on the right, outside the system boundaries, independently of relationship direction. Actors default to human; use `actor Gateway as "Payment Gateway" <<system>>` or `actor Gateway <<system>>` for non-human actors. Structured actor nodes use `actorKind: "human" | "system"`. All relationships use straight connectors. Actor-to-use-case associations use solid lines from the actor's torso to the actual ellipse outline, without arrowheads. Use `---` for associations; solid `-->` associations are normalized to the same UML style. Include and extend relations use dashed open arrows, while generalizations retain hollow triangles. Leaf boundaries compare vertical, aligned multi-column and staggered arrangements using relationships rather than declaration order. Candidate scoring evaluates internal dependencies and actor associations together, with the same actor placement used by the final layout. For up to six use cases and 18 local relationships, every permutation of the candidate slots is evaluated; larger boundaries use bounded local search. A small shortlist is rerouted and scored against actual straight connector geometry and label clearance for boundaries of up to 16 use cases and 40 local relationships. Dense inputs retain bounded center-line search. Hidden connectors and label collisions take precedence over crossings, length and compactness. A clear vertical arrangement remains preferred; wider layouts are selected when they improve readability. Search uses canonical node identities and stable tie-breaking. Dense layouts may have intersecting straight relationships. This is a native UML rendering, not Mermaid-generated SVG.
+The native header is usecase. Actors, elliptical use cases, nested system boundaries, associations and dashed include/extend relations are supported. Human actors are placed on the left and explicitly classified system actors on the right, outside the system boundaries, independently of relationship direction. Actors default to human; use `actor Gateway as "Payment Gateway" <<system>>` or `actor Gateway <<system>>` for non-human actors. Structured actor nodes use `actorKind: "human" | "system"`. All relationships use straight connectors. Actor-to-use-case associations use solid lines from the actor's torso to the actual ellipse outline, without arrowheads. Use `---` for associations; solid `-->` associations are normalized to the same UML style. Include and extend relations use dashed open arrows, while generalizations retain hollow triangles. Leaf boundaries compare vertical, aligned multi-column and staggered arrangements using relationships rather than declaration order. Candidate scoring evaluates internal dependencies and actor associations together, with the same actor placement used by the final layout. For up to six use cases and 18 local relationships, every permutation of the candidate slots is evaluated; larger boundaries use bounded local search. A small shortlist is rerouted and scored against actual straight connector geometry and label clearance for boundaries of up to 16 use cases and 40 local relationships. Dense inputs retain bounded center-line search. Hidden connectors and label collisions take precedence over crossings, length and compactness. A clear vertical arrangement remains preferred; wider layouts are selected when they improve readability. Search uses canonical node identities and stable tie-breaking. Dense layouts may have intersecting straight relationships. This is a native UML rendering, not Mermaid-generated SVG.
 
 ### Additional diagram families
 
@@ -214,7 +260,8 @@ The Diagram Playground includes working examples of each supported family:
 | mindmap | Indentation hierarchy, plain labels, rectangle and circular root labels |
 | gantt | Title, section, ISO dates, day durations, preceding-task dependencies, status and milestone |
 | pie | Title, quoted categories and nonnegative values |
-| xychart / xychart-beta | Title, category x-axis, optional numeric y-axis range, bar and line series |
+| xychart | Title, category x-axis, optional numeric y-axis range, bar and line series |
+| areaChart, donutChart, scatterChart, radarChart, histogramChart, heatmapChart, boxplotChart, funnelChart, waterfallChart, treemapChart, bubbleChart, gaugeChart | Native chart header plus bounded JSON object; see [CHARTS.md](CHARTS.md) for models and examples |
 
 Examples:
 
@@ -269,7 +316,7 @@ pie
 ```
 
 ```diagram
-xychart-beta
+xychart
     x-axis [Jan, Feb, Mar]
     y-axis "Requests" 0 --> 100
     bar [30, 52, 45]
@@ -302,7 +349,7 @@ Node props contain the positioned node and DiagramTextMetrics. Their native cust
 
 Graph routing considers occupied entry and exit ports together, including curved edges. Unoccupied card faces use their exact midpoint; alternate offsets are considered when that attachment is crowded. Curved decision branches retain shape-aware attachment, and UML actor associations intentionally share the torso anchor. Class multiplicities are plain text positioned outside relationship markers and node boundaries. Solid synchronous sequence messages (`->>`) use filled heads, asynchronous messages (`->`) use open heads, and both supported dashed reply spellings (`-->`, `-->>`) render open heads. UML state transitions, activity flows and directed deployment paths use open arrowheads. Sequence participants have rectangular heads and aligned lifeline starts. Filled arrow shafts end at the marker base rather than extending to its tip. Filled and open arrowheads share the same painted proportions; default dash phase aligns terminal dashes without adding solid extensions. Gantt dependency tips attach directly to task bars and milestone diamonds. Requests remain solid and responses remain dashed, with lighter dashed lifelines.
 
-Gantt axes use a two-level UTC calendar header: individual days grouped by month and year for up to 31 displayed days, Monday-aligned weeks for up to 182 days, and calendar months or coarser periods for longer schedules. Weekend columns are shaded in day view. Bars align with calendar boundaries; end dates are exclusive, so a task starting Dec 1 with a 3d duration occupies Dec 1–3 and ends at the Dec 4 boundary. Milestones have their own date column. Task tooltips expose exact start, end and duration, and dependency paths have rounded corners. The timeline opens at natural scale with horizontal scrolling; Fit to view can explicitly shrink it. XY charts include a series legend, measured axis labels, optional y-axis title, rounded bars, high-contrast line points and plot clipping for an explicit axis range. No additional chart or diagram dependency is required. Crowded layouts may still require expansion or zoom, and very dense graphs may have overlapping routes or shared ports.
+Gantt axes use a two-level UTC calendar header: individual days grouped by month and year for up to 31 displayed days, Monday-aligned weeks for up to 182 days, and calendar months or coarser periods for longer schedules. Weekend columns are shaded in day view. Bars align with calendar boundaries; end dates are exclusive, so a task starting Dec 1 with a 3d duration occupies Dec 1–3 and ends at the Dec 4 boundary. Milestones have their own date column. Task tooltips expose exact start, end and duration, and dependency paths have rounded corners. The timeline opens at natural scale with horizontal camera panning; Fit and center can explicitly shrink it. XY charts include a series legend, measured axis labels, optional y-axis title, rounded bars, high-contrast line points and plot clipping for an explicit axis range. No additional chart or diagram dependency is required. Crowded layouts may still require expansion or zoom, and very dense graphs may have overlapping routes or shared ports.
 
 The parser builds typed data, not HTML, CSS strings or executable code. React emits ordinary escaped SVG text. No network requests or source-directed callbacks are executed. Click/configuration directives and unsupported styling are rejected. Labels have a 1,000-character limit, total source and model text are bounded to 20,000 characters, with up to 100 nodes, 200 edges, 30 groups and eight group nesting levels. Charts and timelines have separate bounded row counts. Explicitly supplied React props are application code, not untrusted source.
 

@@ -72,9 +72,9 @@ const chartSyntax: Record<string, { source: string; syntax: string }> = {
   },
   xy: {
     source:
-      'xychart-beta\n    title Monthly requests\n    x-axis [Jan, Feb, Mar]\n    y-axis "Requests" 0 --> 100\n    bar "Actual" [30, 52, 45] color:#527dad\n    line "Target" [25, 45, 60] color:#4f947b',
+      'xychart\n    title Monthly requests\n    x-axis [Jan, Feb, Mar]\n    y-axis "Requests" 0 --> 100\n    bar "Actual" [30, 52, 45] color:#527dad\n    line "Target" [25, 45, 60] color:#4f947b',
     syntax:
-      'Use `xychart` or `xychart-beta`, a category `x-axis` and one or more `bar` or `line` series. Each series must match the number of categories. Optional quoted series names appear in the legend. Set the numeric y-axis range with `y-axis "Requests" 0 --> 100`. Use a `palette` or append `color:#527dad` to a series.',
+      'Use `xychart`, a category `x-axis` and one or more `bar` or `line` series. Each series must match the number of categories. Optional quoted series names appear in the legend. Set the numeric y-axis range with `y-axis "Requests" 0 --> 100`. Use a `palette` or append `color:#527dad` to a series.',
   },
 };
 
@@ -154,13 +154,13 @@ export async function loadDocs(): Promise<DocsPageData[]> {
             title: "Inspect the result",
             example: examples[0].source,
             markdown:
-              "The right-hand preview updates as you edit. Use the resize handle to change panel widths. The diagram toolbar supports zoom, fit, reset, source, image copy, and expansion. In an expanded diagram, drag freely in any direction (with or without Space), use the mouse wheel or arrow keys to pan, and use Control or Command + scroll to zoom toward the pointer. Fit to view and Reset zoom recenter the canvas.",
+              "The right-hand preview updates as you edit. Use the resize handle to change panel widths. The diagram toolbar supports zoom, Fit and center, source, image copy, PNG download, and expansion. Drag freely in any direction (with or without Space), use the mouse wheel or arrow keys to pan, and use Control + scroll to zoom toward the pointer.",
           },
           {
             id: "save",
             title: "Save and share your work",
             markdown:
-              "Markform saves the current document locally. Use File → Download Markdown for a portable copy or File → Import Markdown to load another document. Copy as image exports the whole diagram as a PNG in the current theme. Export requires browser image-clipboard support. On smaller screens, use the Editor and Preview buttons to switch panels.",
+              "Markform saves the current document locally. Use File → Download Markdown for a portable copy or File → Import Markdown to load another document. Copy as image and Save image export the whole diagram as a PNG in the current theme. Clipboard copying requires browser image-clipboard support; downloading does not. On smaller screens, use the Editor and Preview buttons to switch panels.",
           },
         ];
         break;
@@ -256,6 +256,13 @@ export async function loadDocs(): Promise<DocsPageData[]> {
           },
         ];
         break;
+      case "diagram-styling": {
+        const example = diagramExample(
+          sectionBody(diagram, "Shared diagram styling"),
+        );
+        sections = exampleSections(example.source, example.syntax);
+        break;
+      }
       case "limits":
         sections = [
           {
@@ -274,7 +281,7 @@ export async function loadDocs(): Promise<DocsPageData[]> {
             id: "security",
             title: "Security and accessibility",
             markdown:
-              "Diagram text is parsed into typed data and escaped SVG, not executable code. Raw HTML is skipped by the Markdown renderer. External media can still make ordinary browser network requests. Keyboard navigation and native scrolling remain available; image copy depends on browser support.\n\nThe upstream reference may describe presentation improvements not yet included in every installed source component.",
+              "Diagram text is parsed into typed data and escaped SVG, not executable code. Raw HTML is skipped by the Markdown renderer. External media can still make ordinary browser network requests. Keyboard navigation and native scrolling remain available; image copy depends on browser support.",
           },
         ];
         break;

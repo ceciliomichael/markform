@@ -59,6 +59,14 @@ export interface DiagramStyle {
   fill?: string;
   stroke?: string;
   color?: string;
+  headerFill?: string;
+  headerColor?: string;
+  memberColor?: string;
+  divider?: string;
+  keyFill?: string;
+  keyColor?: string;
+  lifeline?: string;
+  labelFill?: string;
   strokeWidth?: number;
   dash?: string;
 }
@@ -91,6 +99,7 @@ export interface DiagramGroupData {
   kind?: "partition" | "device" | "node" | "environment";
   group?: string;
   direction?: Direction;
+  style?: DiagramStyle;
 }
 export interface DiagramTask {
   id: string;

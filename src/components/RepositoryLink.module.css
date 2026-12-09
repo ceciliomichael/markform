@@ -1,0 +1,25 @@
+.link {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: var(--ss-control-radius);
+  color: var(--ss-text);
+  text-decoration: none;
+  transition: background-color var(--ss-motion);
+}
+.link:hover,
+.link:focus-visible:where(:not([data-ss-input="pointer"] *)) {
+  background: var(--ss-hover);
+}
+.link svg {
+  width: 18px;
+  height: 18px;
+}
+@media (max-width: 900px) {
+  .link {
+    width: 44px;
+    height: 44px;
+  }
+}

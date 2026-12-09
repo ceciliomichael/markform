@@ -1,9 +1,10 @@
 .header {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 18px;
+  gap: 20px;
+  min-height: 56px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--ss-line);
   background: var(--ss-panel);
   flex-shrink: 0;
@@ -11,7 +12,7 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-width: 0;
 }
 .mark {
@@ -20,46 +21,87 @@
   background: var(--ss-text);
   color: var(--ss-panel);
   border-radius: 8px;
-  height: 34px;
-  width: 34px;
+  height: 32px;
+  width: 32px;
   flex: none;
-  font-size: 19px;
+  font-size: 18px;
 }
 .brandText {
   display: flex;
   flex-direction: column;
   line-height: 1.25;
+  min-width: 0;
   white-space: nowrap;
 }
 .brandText strong {
   font-size: 15px;
   font-weight: 650;
+  letter-spacing: -0.025em;
 }
 .brandText span {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--ss-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.actions {
+.documentActions,
+.utilityActions {
   display: flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
 }
-@media (max-width: 768px) {
+.documentActions {
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--ss-line);
+}
+.utilityActions {
+  justify-content: flex-end;
+}
+.header .utilityActions > :is(a, button) {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  color: var(--ss-muted);
+}
+.utilityActions > :is(a, button):hover {
+  color: var(--ss-text);
+}
+.utilityLink {
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--ss-control-radius);
+  text-decoration: none;
+  transition: background-color var(--ss-motion);
+}
+.utilityLink:hover,
+.utilityLink:focus-visible:where(:not([data-ss-input="pointer"] *)) {
+  background: var(--ss-hover);
+}
+.utilityActions > :is(a, button) > svg {
+  width: 18px;
+  height: 18px;
+}
+.mobileActions {
+  display: none;
+}
+@media (max-width: 620px) {
   .header {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 10px 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
+    min-height: 60px;
+    padding: calc(7px + env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right)) 7px
+      max(12px, env(safe-area-inset-left));
   }
-  .actions {
-    width: 100%;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    padding: 2px;
+  .documentActions,
+  .utilityActions {
+    display: none;
   }
-  .actions button {
-    min-height: 44px;
-    min-width: 44px;
+  .mobileActions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
     flex-shrink: 0;
   }
 }

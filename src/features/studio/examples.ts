@@ -19,7 +19,9 @@ export const examples: DiagramExample[] = [
     Auth -->|Yes| Dashboard[Open dashboard]
     Auth -->|No| Login[Sign in]
     Login --> Start
-    Dashboard --> End([Done])`,
+    Dashboard --> End([Done])
+    style node Auth fill:#f7e8cf,stroke:#b9a077
+    style node Dashboard fill:#dceee3,stroke:#86ad96`,
   },
   {
     id: "sequence",
@@ -32,7 +34,9 @@ export const examples: DiagramExample[] = [
     User->>API: Save project
     API->>DB: Insert record
     DB-->>API: Record saved
-    API-->>User: Success`,
+    API-->>User: Success
+    style node API fill:#dce8f8,stroke:#7891b2,lifeline:#7891b2
+    style node DB fill:#dceee3,stroke:#86ad96,lifeline:#86ad96`,
   },
   {
     id: "class",
@@ -46,7 +50,9 @@ export const examples: DiagramExample[] = [
     class Order {
         +totalAmount: Decimal
     }
-    User "1" *-- "0..*" Order : places`,
+    User "1" *-- "0..*" Order : places
+    style node User header-fill:#dce8f8,stroke:#7891b2
+    style node Order header-fill:#dceee3,stroke:#86ad96`,
   },
   {
     id: "usecase",
@@ -66,7 +72,9 @@ Customer --- Login
 Customer --- Order
 Customer --- Track
 Admin --- Manage
-Order ..> Login : <<include>>`,
+Order ..> Login : <<include>>
+style group "Order management" header-fill:#dce8f8
+style node Order fill:#dceee3,stroke:#86ad96`,
   },
   {
     id: "activity",
@@ -83,18 +91,24 @@ Order ..> Login : <<include>>`,
         :Request update;
     endif
     :Notify customer;
-    stop`,
+    stop
+    style group "Order service" header-fill:#dce8f8
+    style node "Reserve inventory" fill:#dceee3,stroke:#86ad96
+    style node "Request update" fill:#f5dddd,stroke:#bb7777`,
   },
   {
     id: "state",
     name: "State",
     description: "Lifecycle and state transitions",
-    source: `stateDiagram-v2
+    source: `stateDiagram
     [*] --> Draft
     Draft --> Review : Submit
     Review --> Draft : Revise
     Review --> Approved : Accept
-    Approved --> [*]`,
+    Approved --> [*]
+    style node Draft fill:#dce8f8,stroke:#7891b2
+    style node Review fill:#f7e8cf,stroke:#b9a077
+    style node Approved fill:#dceee3,stroke:#86ad96`,
   },
   {
     id: "er",
@@ -109,7 +123,10 @@ Order ..> Login : <<include>>`,
         UUID id PK
         UUID customer_id FK
     }
-    CUSTOMER ||--o{ ORDER : places`,
+    CUSTOMER ||--o{ ORDER : places
+    style node CUSTOMER header-fill:#dce8f8,stroke:#7891b2
+    style node ORDER header-fill:#dceee3,stroke:#86ad96
+    styleDefault node entity key-fill:#dce8f8,key-color:#344863`,
   },
   {
     id: "deployment",
@@ -127,7 +144,11 @@ Order ..> Login : <<include>>`,
     }
     node Database as "Database server"
     Client --- Server : HTTPS
-    Server --- Database : SQL`,
+    Server --- Database : SQL
+    styleDefault group device fill:#edf2fa,stroke:#8195b1
+    style group Runtime header-fill:#dce8f8
+    style group Database fill:#f7e8cf,stroke:#b9a077
+    style node API fill:#dceee3,stroke:#86ad96`,
   },
   {
     id: "mindmap",
@@ -143,7 +164,10 @@ Order ..> Login : <<include>>`,
       Prototypes
     Delivery
       Testing
-      Launch`,
+      Launch
+  style node root fill:#dce8f8,stroke:#7891b2
+  style node "Planning" fill:#dceee3,stroke:#86ad96
+  style node "Design" fill:#f7e8cf,stroke:#b9a077`,
   },
   {
     id: "gantt",
@@ -171,7 +195,7 @@ Order ..> Login : <<include>>`,
     id: "xy",
     name: "XY chart",
     description: "Bar and line series",
-    source: `xychart-beta
+    source: `xychart
     x-axis [Jan, Feb, Mar]
     y-axis "Requests" 0 --> 100
     bar [30, 52, 45]
@@ -273,7 +297,7 @@ Book ..> Notify : <<include>>`,
     id: "state-order",
     name: "Order lifecycle",
     description: "Order status transitions from submission to delivery",
-    source: `stateDiagram-v2
+    source: `stateDiagram
     [*] --> Pending
     Pending --> Paid : Payment received
     Pending --> Cancelled : Cancel

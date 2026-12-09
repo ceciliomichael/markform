@@ -11,8 +11,9 @@ import {
   LuSun,
   LuWorkflow,
 } from "react-icons/lu";
+import { AppDialog } from "@/components/AppDialog";
+import { RepositoryLink } from "@/components/RepositoryLink";
 import { Button, IconButton } from "@/components/ui/components/button/Button";
-import { Dialog } from "@/components/ui/components/dialog/Dialog";
 import {
   readDocument,
   type StudioTheme,
@@ -118,6 +119,7 @@ export function DocsShell({
           >
             <LuSearch />
           </IconButton>
+          <RepositoryLink />
           <IconButton
             variant="ghost"
             label={theme === "dark" ? "Use light theme" : "Use dark theme"}
@@ -139,7 +141,7 @@ export function DocsShell({
           {children}
         </main>
       </div>
-      <Dialog
+      <AppDialog
         title="Documentation"
         size="lg"
         open={menuOpen}
@@ -155,7 +157,7 @@ export function DocsShell({
           </Link>
           <DocsSidebar active={active} onNavigate={() => setMenuOpen(false)} />
         </div>
-      </Dialog>
+      </AppDialog>
       <DocsSearch
         entries={entries}
         open={searchOpen}
