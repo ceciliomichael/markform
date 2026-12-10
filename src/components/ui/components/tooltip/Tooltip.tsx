@@ -1,10 +1,11 @@
 "use client";
-import "../../utilities/focusModality";
+import { hasKeyboardFocusIntent } from "../../utilities/focusModality";
 import {
   cloneElement,
   Fragment,
   isValidElement,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -12,6 +13,7 @@ import {
 import { cx } from "../../utilities/classes";
 import type { RootProps } from "../../utilities/types";
 import { useFloatingLayer } from "../../utilities/useFloatingLayer";
+import { getActiveModal, subscribeModal } from "../../utilities/modalLayer";
 import s from "./Tooltip.module.css";
 export interface TooltipProps extends RootProps<"span", "content"> {
   content: ReactNode;
@@ -26,6 +28,7 @@ export function Tooltip({
   align = "center",
   className,
   onPointerEnter,
+  onPointerMove,
   onPointerLeave,
   onFocus,
   onBlur,
@@ -38,8 +41,22 @@ export function Tooltip({
   const tip = useRef<HTMLSpanElement>(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
-  const open = !dismissed && (hovered || focused);
+  const pointerBlocked = useRef(false);
+  const open = hovered || focused;
+  function dismiss() {
+    pointerBlocked.current = true;
+    setHovered(false);
+    setFocused(false);
+  }
+  // Do not revive a stale tooltip when a modal returns focus to its opener.
+  useLayoutEffect(() => {
+    if (!open) return;
+    return subscribeModal(() => {
+      pointerBlocked.current = false;
+      setHovered(false);
+      setFocused(false);
+    });
+  }, [open]);
   useFloatingLayer(anchor, tip, open, { side, align, gap: 8 });
   const child =
     isValidElement<{ tabIndex?: number; "aria-describedby"?: string }>(
@@ -63,25 +80,38 @@ export function Tooltip({
       onClickCapture={(e) => {
         onClickCapture?.(e);
         if (anchor.current?.contains(e.target as Node)) {
-          setDismissed(true);
+          dismiss();
         }
       }}
       onPointerEnter={(e) => {
         onPointerEnter?.(e);
-        if (!e.defaultPrevented && e.pointerType !== "touch") {
+        pointerBlocked.current = false;
+      }}
+      onPointerMove={(e) => {
+        onPointerMove?.(e);
+        const modal = getActiveModal();
+        if (
+          !e.defaultPrevented &&
+          e.pointerType !== "touch" &&
+          !pointerBlocked.current &&
+          (!modal || modal.contains(e.currentTarget))
+        ) {
           setHovered(true);
-          setDismissed(false);
         }
       }}
       onPointerLeave={(e) => {
         onPointerLeave?.(e);
+        pointerBlocked.current = false;
         setHovered(false);
       }}
       onFocus={(e) => {
         onFocus?.(e);
-        if (!e.defaultPrevented && !e.currentTarget.contains(e.relatedTarget)) {
+        if (
+          !e.defaultPrevented &&
+          hasKeyboardFocusIntent() &&
+          !e.currentTarget.contains(e.relatedTarget)
+        ) {
           setFocused(true);
-          setDismissed(false);
         }
       }}
       onBlur={(e) => {
@@ -93,7 +123,7 @@ export function Tooltip({
         if (!e.defaultPrevented && e.key === "Escape" && open) {
           e.preventDefault();
           e.stopPropagation();
-          setDismissed(true);
+          dismiss();
         }
       }}
     >
