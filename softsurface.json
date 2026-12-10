@@ -129,8 +129,8 @@
     "styles/fields.module.css": "12c038f065189ff735e2129a05d3ca59a7c8805407c0b05b0b2d9e7eff9cc8de",
     "utilities/useFormReset.ts": "3c65f36f2af44afab91051bab70eaaa978588c48ac6632ad8ac5d2252748f969",
     "components/overlay-scrollbars/OverlayScrollbars.module.css": "5049c74ecf41e657eb787f5a2aac9c63cf619802f3bd8318c10adec80bbf8755",
-    "components/overlay-scrollbars/OverlayScrollbars.tsx": "cc63bb006442f7cb228d0352c860756cb173b9f0378ce74214aeeebc1b76fbb8",
-    "components/overlay-scrollbars/internal/scrollGeometry.ts": "5364a3d898aad1d0edb81e292b19632abcc09ff6e4ef13ee5ab0ff0bb5501d03",
+    "components/overlay-scrollbars/OverlayScrollbars.tsx": "8b248fa978f95ee5d2d7752fd8b342258cd67b4df9a12244732b630a487e7c89",
+    "components/overlay-scrollbars/internal/scrollGeometry.ts": "7a62fd7d70ba275fb8ab5f7f3c28e00c73c57f98e36cbc434a762e86ddc67016",
     "components/charts/internal/CartesianCharts.tsx": "0278edc0a9dfefb9b8857f6040af3d00750fdc661a6c8df4494ef7d8c4e9202c",
     "components/charts/internal/DistributionCharts.tsx": "6db1b6eaf3f70fd7abbdb68457c3fe0e2ff257231697562a18797fb8e1f2410e",
     "components/charts/internal/ExtendedChartCanvas.tsx": "d4e5c0a520e6470b9e37ec7d6189fd856eae143cac64bfdea0fae51d43497de9",
@@ -160,7 +160,7 @@
     "components/button-group/ButtonGroup.module.css": "21dd581892daf6ab2df381e66f86b3132f93ee549b8ba05b00267a1ce9b7cc72",
     "components/button-group/ButtonGroup.tsx": "2373dfe41a31c24970801887d402a7ed1e8a9646dbd1dbcd2ec0202fe6cc7981",
     "components/code-editor/CodeEditor.module.css": "24c4067d889837b6f7ae51080e67fbfb8797798585070fb1314a5ab10ba5a004",
-    "components/code-editor/CodeEditor.tsx": "cf4ce5628d52efa7b237b24cfeec8efe844c93be1526e2427038971c126b8681",
+    "components/code-editor/CodeEditor.tsx": "38dc6089258292119b92e6f3b502883656c6da2e5e2c09ec5cc1d040a5f7d65c",
     "components/code-editor/editorEngine.ts": "e012aa5f8299b220f3d84b017a5f07bb83274102e220a57e72e39fbcfc9021aa",
     "components/code-editor/internal/readOnlyFeedback.ts": "92d2b8c73d0c974c10345fa9ef8482f377de7271d96585390d0157c16f84ab57",
     "components/find-replace/FindReplace.module.css": "8433a61818ce823fc278ab6e53e655e4e865651048a4b8757e3a6c47f5440918",
@@ -176,6 +176,8 @@
     "components/diagram/DiagramGallery.module.css": "a511306f8b8bab0c83a4d2ee20770d6eb516f36bedd676f89837d31a49b629a6",
     "components/diagram/DiagramGallery.tsx": "53be277204b77fdc184c94562f349c891d7c625cb87970b72660c7d167429a90",
     "components/diagram/DiagramSaveDialog.module.css": "86978f58ff7fdabf92653d9b32b01289b62fd6bdf2f4778880f103ce8594305a",
-    "components/diagram/DiagramSaveDialog.tsx": "ee69748748364929c9884e9a7849e0ed4a576f559d895f93e39018a6b0369292"
+    "components/diagram/DiagramSaveDialog.tsx": "ee69748748364929c9884e9a7849e0ed4a576f559d895f93e39018a6b0369292",
+    "components/code-editor/internal/scrollbars.ts": "96e7c236b954e59ceae69ea6e7127146af8763ba02a769bfc58fe851d2c46b4a",
+    "components/overlay-scrollbars/internal/scrollAdapter.ts": "f22d6e9fe861395e6041f35405b3d8a12543c73e52f61ee14aee06524bc20826"
   }
 }

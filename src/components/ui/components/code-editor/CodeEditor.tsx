@@ -19,6 +19,7 @@ import {
   getCodeLanguageInfo,
 } from "../markdown/code/language";
 import { attachReadOnlyFeedback } from "./internal/readOnlyFeedback";
+import { attachEditorScrollbars } from "./internal/scrollbars";
 import { loadEditorEngine } from "./editorEngine";
 import s from "./CodeEditor.module.css";
 
@@ -228,6 +229,7 @@ export function CodeEditor({
           cursorSmoothCaretAnimation: "off",
         });
         instance.current = editor;
+        const scrollbars = attachEditorScrollbars(editor, host.current);
         const feedback = attachReadOnlyFeedback(
           editor,
           monaco.editor.ContentWidgetPositionPreference,
@@ -253,6 +255,7 @@ export function CodeEditor({
           changes.dispose();
           cursor.dispose();
           feedback.dispose();
+          scrollbars.dispose();
           editor.dispose();
           model.dispose();
           instance.current = null;

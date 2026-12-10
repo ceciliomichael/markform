@@ -1,4 +1,5 @@
-export type ScrollAxis = "horizontal" | "vertical";
+import { getScrollAdapter, type ScrollAxis } from "./scrollAdapter";
+export type { ScrollAxis } from "./scrollAdapter";
 export type ScrollTargets = Record<ScrollAxis, HTMLElement | null>;
 
 interface ClipBox {
@@ -43,6 +44,11 @@ export function getLayerHost(target: HTMLElement): HTMLElement {
 }
 
 function scrollable(target: HTMLElement, axis: ScrollAxis) {
+  const adapter = getScrollAdapter(target);
+  if (adapter) {
+    const { viewport, content } = adapter.read(axis);
+    return viewport > 0 && content > viewport + 1;
+  }
   if (target instanceof HTMLSelectElement) return false;
   const style = getComputedStyle(target);
   const vertical = axis === "vertical";
@@ -64,7 +70,16 @@ function scrollable(target: HTMLElement, axis: ScrollAxis) {
 export function findScrollTargets(hit: Element | null): ScrollTargets {
   const result: ScrollTargets = { horizontal: null, vertical: null };
   const page = document.scrollingElement;
+  // A virtual editor's internal DOM is not its scroll source of truth.
+  let start = hit;
   for (let node = hit; node; node = node.parentElement) {
+    if (node instanceof HTMLElement && getScrollAdapter(node)) {
+      start = node;
+      break;
+    }
+    if (node instanceof HTMLElement && getLayerHost(node) === node) break;
+  }
+  for (let node = start; node; node = node.parentElement) {
     if (!(node instanceof HTMLElement)) continue;
     for (const axis of axes) {
       if (!result[axis] && scrollable(node, axis)) result[axis] = node;
@@ -148,6 +163,8 @@ export function readThumb(
 ): ScrollThumb | null {
   if (!target.isConnected || !scrollable(target, axis)) return null;
   const vertical = axis === "vertical";
+  const adapter = getScrollAdapter(target);
+  const metrics = adapter?.read(axis);
   const box = clientBox(target);
   const style = getComputedStyle(target);
   const thickness = px(style.getPropertyValue("--ss-scrollbar-size")) || 4;
@@ -189,13 +206,15 @@ export function readThumb(
   }
   if (visible.right <= visible.left || visible.bottom <= visible.top)
     return null;
-  const viewport = vertical ? target.clientHeight : target.clientWidth;
-  const content = vertical ? target.scrollHeight : target.scrollWidth;
+  const viewport =
+    metrics?.viewport ?? (vertical ? target.clientHeight : target.clientWidth);
+  const content =
+    metrics?.content ?? (vertical ? target.scrollHeight : target.scrollWidth);
   const range = content - viewport;
-  const rtl = !vertical && style.direction === "rtl";
-  const position = vertical
-    ? target.scrollTop
-    : target.scrollLeft + (rtl ? range : 0);
+  const rtl = !adapter && !vertical && style.direction === "rtl";
+  const position =
+    metrics?.position ??
+    (vertical ? target.scrollTop : target.scrollLeft + (rtl ? range : 0));
   const scale = vertical ? scaleY : scaleX;
   const crossSize = thickness * (vertical ? scaleX : scaleY);
   // Only real occupied space (resize handle or the other thumb)
@@ -206,7 +225,7 @@ export function readThumb(
     target instanceof HTMLTextAreaElement && style.resize !== "none" ? 14 : 0;
   const start = Math.max(
     vertical ? visible.top : visible.left,
-    vertical ? box.top : box.left,
+    (vertical ? box.top : box.left) + (metrics?.insetStart ?? 0) * scale,
   );
   const end = Math.min(
     vertical ? visible.bottom : visible.right,
@@ -250,6 +269,45 @@ export function setScrollPosition(
   thumb: ScrollThumb,
 ) {
   const next = Math.min(thumb.range, Math.max(0, position));
+  const adapter = getScrollAdapter(target);
+  if (adapter) {
+    adapter.write(axis, next);
+    return;
+  }
   if (axis === "vertical") target.scrollTop = next;
   else target.scrollLeft = next - (thumb.rtl ? thumb.range : 0);
+}
+
+export function scrollTargetBy(target: HTMLElement, event: WheelEvent) {
+  const adapter = getScrollAdapter(target);
+  const unit =
+    event.deltaMode === 1
+      ? 16
+      : event.deltaMode === 2
+        ? (adapter?.read("vertical").viewport ?? target.clientHeight)
+        : 1;
+  if (!adapter) {
+    target.scrollBy({
+      top: event.deltaY * unit,
+      left: event.deltaX * unit,
+      behavior: "instant",
+    });
+    return;
+  }
+  const dx = event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX;
+  const dy = event.shiftKey && !event.deltaX ? 0 : event.deltaY;
+  for (const [axis, delta] of [
+    ["horizontal", dx],
+    ["vertical", dy],
+  ] as const) {
+    if (!delta) continue;
+    const { viewport, content, position } = adapter.read(axis);
+    adapter.write(
+      axis,
+      Math.min(
+        Math.max(0, content - viewport),
+        Math.max(0, position + delta * unit),
+      ),
+    );
+  }
 }

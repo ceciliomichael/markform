@@ -7,10 +7,15 @@ import {
   getLayerHost,
   readThumb,
   setScrollPosition,
+  scrollTargetBy,
   type ScrollAxis,
   type ScrollTargets,
   type ScrollThumb,
 } from "./internal/scrollGeometry";
+import {
+  overlayScrollbarAttribute as attribute,
+  scrollAdapterChangeEvent,
+} from "./internal/scrollAdapter";
 import s from "./OverlayScrollbars.module.css";
 
 interface Bar {
@@ -27,7 +32,6 @@ interface Drag {
   geometry: ScrollThumb;
 }
 
-const attribute = "data-ss-overlay-scrollbars";
 const enabledMedia =
   "(hover: hover) and (pointer: fine) and (forced-colors: none)";
 
@@ -91,8 +95,8 @@ function paint(bar: Bar, target: HTMLElement | null, axis: ScrollAxis) {
 }
 
 /**
- * Mount once at the application root. Native scroll positions, wheel, touch,
- * keyboard and editing remain browser-owned; only the visible thumbs overlay.
+ * Mount once at the application root. Native and registered virtual scrollers
+ * own their positions and interactions; only the visible thumbs overlay.
  */
 export function OverlayScrollbars() {
   useEffect(() => {
@@ -168,7 +172,11 @@ export function OverlayScrollbars() {
       }
       observe(targets);
       for (const axis of axes) paint(bars[axis], targets[axis], axis);
-      if (drag && !drag.target.isConnected) clearDrag();
+      if (
+        drag &&
+        (!drag.target.isConnected || bars[drag.axis].target !== drag.target)
+      )
+        clearDrag();
     }
 
     function clearDrag() {
@@ -257,18 +265,7 @@ export function OverlayScrollbars() {
         (event) => {
           if (!bar.target || event.ctrlKey) return;
           event.preventDefault();
-          const target = bar.target;
-          const unit =
-            event.deltaMode === 1
-              ? 16
-              : event.deltaMode === 2
-                ? target.clientHeight
-                : 1;
-          target.scrollBy({
-            top: event.deltaY * unit,
-            left: event.deltaX * unit,
-            behavior: "instant",
-          });
+          scrollTargetBy(bar.target, event);
         },
         { passive: false },
       );
@@ -282,6 +279,7 @@ export function OverlayScrollbars() {
     document.addEventListener("pointerup", finish, true);
     document.addEventListener("pointercancel", finish, true);
     document.addEventListener("scroll", schedule, true);
+    document.addEventListener(scrollAdapterChangeEvent, schedule, true);
     document.addEventListener("input", schedule, true);
     document.addEventListener("toggle", schedule, true);
     document.addEventListener("transitionend", schedule, true);
@@ -307,6 +305,7 @@ export function OverlayScrollbars() {
       document.removeEventListener("pointerup", finish, true);
       document.removeEventListener("pointercancel", finish, true);
       document.removeEventListener("scroll", schedule, true);
+      document.removeEventListener(scrollAdapterChangeEvent, schedule, true);
       document.removeEventListener("input", schedule, true);
       document.removeEventListener("toggle", schedule, true);
       document.removeEventListener("transitionend", schedule, true);
