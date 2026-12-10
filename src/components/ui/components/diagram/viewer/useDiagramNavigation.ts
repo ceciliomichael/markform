@@ -1,22 +1,24 @@
 "use client";
 import {
+  type KeyboardEvent,
+  type PointerEvent,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
-  type PointerEvent,
-  type KeyboardEvent,
 } from "react";
+import { getActiveModal } from "../../../utilities/modalLayer";
 import {
-  resolveZoom,
-  panCamera,
-  wheelPanDelta,
-  zoomCamera,
-  touchGeometry,
-  pinchCamera,
   type Point,
+  panCamera,
+  pinchCamera,
+  resolveZoom,
   type Size,
+  touchGeometry,
+  wheelPanDelta,
   type ZoomMode,
+  zoomCamera,
 } from "./viewportGeometry";
 
 const zero = { x: 0, y: 0 };
@@ -29,6 +31,7 @@ export function useDiagramNavigation({
   resetKey,
   gantt,
   active,
+  onGalleryNavigate,
 }: {
   natural: Size;
   zoom: ZoomMode;
@@ -37,6 +40,7 @@ export function useDiagramNavigation({
   resetKey: number;
   gantt: boolean;
   active: boolean;
+  onGalleryNavigate?: (direction: -1 | 1) => void;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -81,18 +85,84 @@ export function useDiagramNavigation({
     };
   }, [active]);
 
-  function place(center: Point) {
+  const place = useCallback((center: Point) => {
     camera.current = center;
     stage.current?.style.setProperty("--ss-diagram-pan-x", `${-center.x}px`);
     stage.current?.style.setProperty("--ss-diagram-pan-y", `${-center.y}px`);
-  }
-  function move(dx: number, dy: number) {
-    const delta = { x: dx, y: dy };
-    place(panCamera(camera.current, delta));
-    if (pendingZoom.current) {
-      pendingZoom.current.center = panCamera(pendingZoom.current.center, delta);
+  }, []);
+  const move = useCallback(
+    (dx: number, dy: number) => {
+      const delta = { x: dx, y: dy };
+      place(panCamera(camera.current, delta));
+      if (pendingZoom.current) {
+        pendingZoom.current.center = panCamera(
+          pendingZoom.current.center,
+          delta,
+        );
+      }
+    },
+    [place],
+  );
+
+  // Capture only the active gallery's shortcuts, before the canvas can pan.
+  useEffect(() => {
+    if (!active || !onGalleryNavigate) return;
+    const element = viewport.current;
+    const dialog = element?.closest("dialog");
+    if (!element || !dialog) return;
+    function onGalleryKey(event: globalThis.KeyboardEvent) {
+      if (
+        getActiveModal() !== dialog ||
+        !dialog?.open ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      )
+        return;
+      const target = event.target;
+      if (target instanceof Element) {
+        if (
+          target !== document.body &&
+          target !== document.documentElement &&
+          !dialog.contains(target)
+        )
+          return;
+        if (
+          target.closest(
+            "input,textarea,select,[contenteditable]:not([contenteditable='false']),[role='textbox'],[role='combobox'],[role='listbox'],[role='slider'],[role='spinbutton'],[role='menu']",
+          )
+        )
+          return;
+      }
+      const horizontal =
+        event.key === "ArrowLeft" || event.key === "ArrowRight";
+      const vertical = event.key === "ArrowUp" || event.key === "ArrowDown";
+      if (!horizontal && !vertical) return;
+      if (!event.shiftKey && !horizontal) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.shiftKey) {
+        const x =
+          event.key === "ArrowLeft"
+            ? -160
+            : event.key === "ArrowRight"
+              ? 160
+              : 0;
+        const y =
+          event.key === "ArrowUp" ? -160 : event.key === "ArrowDown" ? 160 : 0;
+        element?.focus({ preventScroll: true });
+        move(x, y);
+      } else {
+        // The selected canvas and toolbar remount; keep focus in the dialog.
+        dialog.focus({ preventScroll: true });
+        onGalleryNavigate?.(event.key === "ArrowLeft" ? -1 : 1);
+      }
     }
-  }
+    document.addEventListener("keydown", onGalleryKey, true);
+    return () => document.removeEventListener("keydown", onGalleryKey, true);
+  }, [active, onGalleryNavigate, move]);
 
   useLayoutEffect(() => {
     if (!active || !size.width || !size.height) return;
@@ -107,7 +177,7 @@ export function useDiagramNavigation({
     pendingZoom.current = null;
     applied.current = { scale, resetKey };
     place(center);
-  }, [active, size, scale, resetKey, natural.width, natural.height]);
+  }, [active, size, scale, resetKey, natural.width, natural.height, place]);
 
   useEffect(() => {
     const element = viewport.current;
@@ -152,7 +222,7 @@ export function useDiagramNavigation({
     };
     element.addEventListener("wheel", onWheel, { passive: false });
     return () => element.removeEventListener("wheel", onWheel);
-  }, [active, scale, onZoomChange]);
+  }, [active, scale, onZoomChange, move]);
 
   function stopDrag() {
     drag.current = null;

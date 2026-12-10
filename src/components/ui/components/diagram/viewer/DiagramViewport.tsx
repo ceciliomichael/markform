@@ -1,10 +1,10 @@
 "use client";
 import type { RefObject } from "react";
+import s from "../Diagram.module.css";
 import { DiagramCanvas, diagramDimensions } from "../DiagramCanvas";
 import type { DiagramData, DiagramLayout, DiagramTextMetrics } from "../types";
 import { useDiagramNavigation } from "./useDiagramNavigation";
 import type { ZoomMode } from "./viewportGeometry";
-import s from "../Diagram.module.css";
 
 export function DiagramViewport({
   data,
@@ -17,6 +17,7 @@ export function DiagramViewport({
   resetKey,
   svgRef,
   active,
+  onGalleryNavigate,
   hidden,
 }: {
   data: DiagramData;
@@ -29,6 +30,7 @@ export function DiagramViewport({
   resetKey: number;
   svgRef: RefObject<SVGSVGElement | null>;
   active: boolean;
+  onGalleryNavigate?: (direction: -1 | 1) => void;
   hidden?: boolean;
 }) {
   const natural = diagramDimensions(data, layout, metrics);
@@ -40,6 +42,7 @@ export function DiagramViewport({
     resetKey,
     gantt: data.kind === "gantt",
     active,
+    onGalleryNavigate,
   });
   return (
     <div
@@ -49,7 +52,7 @@ export function DiagramViewport({
       style={{ height: Math.min(640, Math.max(120, natural.height)) }}
       tabIndex={hidden ? -1 : 0}
       aria-label="Diagram canvas; scroll to pan"
-      aria-description="Drag, scroll or use arrow keys to pan. On touchscreens drag with one finger or pinch with two fingers to zoom. Hold Space to drag. Hold Control and scroll to zoom. Use Fit and center to recenter."
+      aria-description={`Drag or scroll to pan. ${onGalleryNavigate ? "Left and Right arrows switch diagrams. Shift plus any arrow pans; Up and Down pan the focused canvas." : "Focus the canvas and use arrow keys to pan."} On touchscreens drag with one finger or pinch with two fingers to zoom. Hold Space to drag. Hold Control and scroll to zoom. Use Fit and center to recenter.`}
       data-space-held={nav.spaceHeld || undefined}
       data-dragging={nav.dragging || undefined}
       onPointerDown={nav.onPointerDown}

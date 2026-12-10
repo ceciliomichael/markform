@@ -34,7 +34,7 @@
     "components/checkbox/Checkbox.module.css": "33d01198a2136808b4b2e9c89f2d6e072ba488c6c95bd368a4fd45397e32df70",
     "components/checkbox/Checkbox.tsx": "c59e08e564056d931f730de17defe5527e9fb654276f0f5ecc8ebaee8b7fbc86",
     "components/diagram/Diagram.module.css": "2aba24bfe81cca23b3f2b9aa61b32676f031adc43905398f674e0bb3cc06233d",
-    "components/diagram/Diagram.tsx": "4168e6c52845251fded0e3600c57cdd5d9997579e36a8c4922028b34015e8bf4",
+    "components/diagram/Diagram.tsx": "31ce6cc3153c104796e6da280776cd5accb86f73fcf8a0db4df034ae35368d63",
     "components/diagram/DiagramCanvas.tsx": "19b601871d1142375880873dbdf38a9c8d6b16763a437d9290681a207641d761",
     "components/diagram/DiagramToolbar.tsx": "818ff2ae8527fa9bc234e1a2a36d30ea70be924bd00a6b382d0118f061bcef54",
     "components/diagram/edges/DiagramEdge.tsx": "cff8f3149c310a7799c59e49c2969187b37db758b5f955bbc73a2b50391c68f2",
@@ -147,8 +147,8 @@
     "components/resizable/Resizable.tsx": "5f561cef5d8e7b69cf5c38cfc090099d29228114da105eb19e1b9e2d807e979e",
     "components/resizable/internal/resizeContext.ts": "ba37b337819e8e7d031c7f4eecd08253878cad6ef2d945ac9fae9504a606a1e9",
     "components/resizable/internal/resizeGeometry.ts": "1413d50cb6333b2832e45393ea90eb46cf34783d07f736573a75f0825c0b74cb",
-    "components/diagram/viewer/DiagramViewport.tsx": "30c93b0f916899daf436bc4fdf8cab24ca58acae2472fcd3c85eafa9b8bb254e",
-    "components/diagram/viewer/useDiagramNavigation.ts": "9b77d42f5056a218cfec2f05613798173183f4e95afb340548021dfaf29ff59d",
+    "components/diagram/viewer/DiagramViewport.tsx": "85e54e843999e369521c0a7d2766c33120564528e228e687767c277f4bb076e0",
+    "components/diagram/viewer/useDiagramNavigation.ts": "a80919b4bfcc8d6331e23d301422671f28048b1e9aa7e2751746586522d1fdd8",
     "components/diagram/viewer/viewportGeometry.ts": "47401eb0cf8f2334d71e69c6e3edceb23b7d453f80406efdd7a193fe8d18ed0a",
     "components/markdown/parser/whitespace/normalizeBlockquotes.ts": "428de29c9a8e369092be9b983a4dd482d1907b0ccb8c235b08196ccb6341d271",
     "components/markdown/parser/whitespace/preserveWhitespace.ts": "e76d4ffb9eb56e7ddd11806ac0d190a5c66cd9dea4685162c01cedf8b9ead2f1",
@@ -173,7 +173,7 @@
     "components/diagram/nodes/DataFlowNodes.tsx": "341a1e41045e716e051c4b7e73f41082abc76b80046dfc615ee3962b88141686",
     "components/diagram/parser/dataFlowDiagram.ts": "9a477e7db476453e93205db1591884d995552fa4e3f86cd419de449460482ab4",
     "components/diagram/DiagramGallery.module.css": "a511306f8b8bab0c83a4d2ee20770d6eb516f36bedd676f89837d31a49b629a6",
-    "components/diagram/DiagramGallery.tsx": "7c2a4908ece3d97d4b0497443a89d4c4e9d54f8cd38f671aec9570d3a224cf06",
+    "components/diagram/DiagramGallery.tsx": "53be277204b77fdc184c94562f349c891d7c625cb87970b72660c7d167429a90",
     "components/diagram/DiagramSaveDialog.module.css": "86978f58ff7fdabf92653d9b32b01289b62fd6bdf2f4778880f103ce8594305a",
     "components/diagram/DiagramSaveDialog.tsx": "ee69748748364929c9884e9a7849e0ed4a576f559d895f93e39018a6b0369292"
   }

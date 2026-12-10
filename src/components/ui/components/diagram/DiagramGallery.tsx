@@ -109,13 +109,14 @@ export function DiagramGalleryNavigation({
 
   return (
     <nav className={styles.navigation} aria-label="Diagram navigation">
-      <Tooltip content="Previous diagram" side="top">
+      <Tooltip content="Previous diagram (←)" side="top">
         <IconButton
           className={styles.previous}
           variant="ghost"
           shape="circle"
           size="sm"
           label="Previous diagram"
+          aria-keyshortcuts="ArrowLeft"
           disabled={!previous}
           onClick={() => previous && onSelect(previous.id)}
         >
@@ -140,13 +141,14 @@ export function DiagramGalleryNavigation({
       >
         {index + 1} / {entries.length}
       </output>
-      <Tooltip content="Next diagram" side="top">
+      <Tooltip content="Next diagram (→)" side="top">
         <IconButton
           className={styles.next}
           variant="ghost"
           shape="circle"
           size="sm"
           label="Next diagram"
+          aria-keyshortcuts="ArrowRight"
           disabled={!next}
           onClick={() => next && onSelect(next.id)}
         >

@@ -253,6 +253,15 @@ export function Diagram({
     setExpandedResolvedZoom(1);
     setExpandedResetKey((value) => value + 1);
   }
+  function navigateGallery(direction: -1 | 1) {
+    if (!galleryEntries || !expandedEntry) return;
+    const index = galleryEntries.findIndex(
+      (entry) => entry.id === expandedEntry.id,
+    );
+    if (index < 0) return;
+    const target = galleryEntries[index + direction];
+    if (target) selectExpandedDiagram(target.id);
+  }
   function changeExpanded(open: boolean) {
     if (!open) setSelectedDiagramId(null);
     setExpanded(open);
@@ -298,6 +307,11 @@ export function Diagram({
         resetKey={isExpanded ? expandedResetKey : resetKey}
         svgRef={isExpanded ? expandedSvg : svg}
         active={isExpanded ? expanded : !expanded && !sourceView}
+        onGalleryNavigate={
+          isExpanded && (galleryEntries?.length ?? 0) > 1
+            ? navigateGallery
+            : undefined
+        }
         hidden={!isExpanded && sourceView}
       />
     );
