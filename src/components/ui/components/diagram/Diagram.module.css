@@ -323,7 +323,8 @@
   stroke: var(--ss-panel);
   stroke-width: 1.5;
 }
-.expandedDialog.expandedDialog {
+/* Fullscreen sizing must win over Dialog's size variant in either CSS order. */
+dialog.expandedDialog[data-size="full"] {
   position: fixed;
   inset: 0;
   margin: 0;
