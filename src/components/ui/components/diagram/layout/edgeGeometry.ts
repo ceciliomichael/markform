@@ -87,8 +87,8 @@ export function properCrossing(a: Point, b: Point, c: Point, d: Point) {
   );
 }
 
-// UML relationships follow the line between their endpoints, not the
-// orthogonal graph router. Clip that line against the actual ellipse.
+// Ordinary UML relationships follow the line between their endpoints, not
+// the orthogonal graph router. Clip that line against the actual ellipse.
 export function straightUseCaseEdge(
   edge: PositionedEdge["edge"],
   source: Bounds,
@@ -161,24 +161,29 @@ export function straightUseCaseEdge(
     let overlap = 0;
     let crossings = 0;
     for (const prior of routed) {
-      const [c, d] = prior.points;
-      if (properCrossing(p, q, c, d)) crossings++;
-      const dx = q.x - p.x,
-        dy = q.y - p.y;
-      const otherLength = Math.hypot(d.x - c.x, d.y - c.y);
-      if (!length || !otherLength) continue;
-      if (
-        Math.abs(dx * (d.y - c.y) - dy * (d.x - c.x)) / (length * otherLength) >
-        0.06
-      )
-        continue;
-      if (Math.abs(dx * (c.y - p.y) - dy * (c.x - p.x)) / length > 12) continue;
-      const t1 = ((c.x - p.x) * dx + (c.y - p.y) * dy) / length;
-      const t2 = ((d.x - p.x) * dx + (d.y - p.y) * dy) / length;
-      overlap += Math.max(
-        0,
-        Math.min(length, Math.max(t1, t2)) - Math.max(0, Math.min(t1, t2)),
-      );
+      for (let i = 1; i < prior.points.length; i++) {
+        const c = prior.points[i - 1],
+          d = prior.points[i];
+        if (properCrossing(p, q, c, d)) crossings++;
+        const dx = q.x - p.x,
+          dy = q.y - p.y;
+        const otherLength = Math.hypot(d.x - c.x, d.y - c.y);
+        if (!length || !otherLength) continue;
+        if (
+          Math.abs(dx * (d.y - c.y) - dy * (d.x - c.x)) /
+            (length * otherLength) >
+          0.06
+        )
+          continue;
+        if (Math.abs(dx * (c.y - p.y) - dy * (c.x - p.x)) / length > 12)
+          continue;
+        const t1 = ((c.x - p.x) * dx + (c.y - p.y) * dy) / length;
+        const t2 = ((d.x - p.x) * dx + (d.y - p.y) * dy) / length;
+        overlap += Math.max(
+          0,
+          Math.min(length, Math.max(t1, t2)) - Math.max(0, Math.min(t1, t2)),
+        );
+      }
     }
     return (
       collisions * 100000 +

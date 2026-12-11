@@ -20,6 +20,7 @@ import {
   placeMultiplicity,
 } from "./edgeLabelLayout";
 import { smoothForwardEdge, straightUseCaseEdge } from "./edgeGeometry";
+import { actorGeneralizationRoutes } from "./actorGeneralization";
 import {
   layoutUseCaseBoundary,
   layoutUseCaseColumns,
@@ -122,7 +123,13 @@ export function layoutGraph(
           x: 0,
           y: 0,
         }));
-      return layoutUseCaseColumns(blocks, actors, data.edges, metrics);
+      return layoutUseCaseColumns(
+        blocks,
+        actors,
+        data.edges,
+        metrics,
+        data.actorGeneralization,
+      );
     }
     const ids = new Set(blocks.map((block) => block.id));
     const adjacent = new Map(
@@ -146,6 +153,7 @@ export function layoutGraph(
           data.edges,
           data.nodes,
           metrics,
+          data.actorGeneralization,
         );
       }
     }
@@ -350,6 +358,14 @@ export function layoutGraph(
   const positions = new Map<string, Bounds>();
   for (const node of block.nodes) positions.set(node.node.id, node);
   for (const group of block.groups) positions.set(group.group.id, group);
+  const actorRoutes =
+    data.kind === "usecase"
+      ? actorGeneralizationRoutes(
+          data.edges,
+          positions,
+          data.actorGeneralization,
+        )
+      : undefined;
   const labels: Bounds[] = [];
   const edges: PositionedEdge[] = [];
   let headers = block.groups.map((group) => ({
@@ -452,7 +468,9 @@ export function layoutGraph(
         : direction;
     let result: PositionedEdge;
     if (data.kind === "usecase") {
-      result = straightUseCaseEdge(edge, source, target, obstacles, edges);
+      result =
+        actorRoutes?.get(originalEdge) ??
+        straightUseCaseEdge(edge, source, target, obstacles, edges);
     } else {
       result = routeEdge(
         edge,

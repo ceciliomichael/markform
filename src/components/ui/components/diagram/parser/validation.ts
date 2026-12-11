@@ -100,6 +100,12 @@ export function validateData(data: DiagramData): DiagramData {
     throw new Error("Diagram requires nodes and edges.");
   if (data.direction && !["TB", "BT", "LR", "RL"].includes(data.direction))
     throw new Error("Invalid diagram direction.");
+  if (
+    data.actorGeneralization !== undefined &&
+    (data.kind !== "usecase" ||
+      !["shared", "separate"].includes(data.actorGeneralization))
+  )
+    throw new Error("Invalid actor generalization style.");
   if (data.kind === "activity" && data.direction && data.direction !== "TB")
     throw new Error("Activity diagrams use top-to-bottom flow.");
   if (

@@ -105,9 +105,9 @@ export function Toast({
               {icon}
             </span>
           )}
-          <div>
-            <strong>{title}</strong>
-            {description && <p>{description}</p>}
+          <div className={s.content}>
+            <strong className={s.title}>{title}</strong>
+            {description && <p className={s.description}>{description}</p>}
           </div>
           <IconButton
             label={dismissLabel}

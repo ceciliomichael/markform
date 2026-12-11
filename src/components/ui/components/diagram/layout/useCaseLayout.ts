@@ -1,5 +1,6 @@
 import type {
   Bounds,
+  DiagramData,
   DiagramEdgeData,
   DiagramGroupData,
   DiagramNodeData,
@@ -10,6 +11,7 @@ import type {
   PositionedNode,
 } from "../types";
 import { segmentHits, straightUseCaseEdge } from "./edgeGeometry";
+import { actorGeneralizationRoutes } from "./actorGeneralization";
 import {
   adjacentLabelBoxes,
   endpointLabelRun,
@@ -26,6 +28,11 @@ import {
   type LayoutLink,
 } from "./layoutOptimization";
 import { sizeNode } from "./textMetrics";
+import {
+  actorGap,
+  createActorColumns,
+  placeActorColumns,
+} from "./useCaseActors";
 
 // Arrange a complex leaf boundary as a compact two-dimensional graph.
 // Score a bounded set of layouts rather than treating dependencies as a flow.
@@ -35,6 +42,7 @@ export function layoutUseCaseBoundary(
   edges: readonly DiagramEdgeData[],
   allNodes: readonly DiagramNodeData[],
   metrics: DiagramTextMetrics,
+  actorGeneralization?: DiagramData["actorGeneralization"],
 ): Block {
   // Canonical seeds and tie breaking make useful layouts independent of
   // declaration order, including actor associations.
@@ -56,18 +64,42 @@ export function layoutUseCaseBoundary(
         ]
       : [];
   });
-  const actors = allNodes
-    .filter(
-      (node) =>
-        node.type === "actor" &&
+  const actorNodes = allNodes.filter((node) => node.type === "actor");
+  const relatedIds = new Set(
+    actorNodes
+      .filter((node) =>
         edges.some(
           (edge) =>
             (edge.from === node.id && indices.has(edge.to)) ||
             (edge.to === node.id && indices.has(edge.from)),
         ),
-    )
+      )
+      .map((node) => node.id),
+  );
+  // Include inherited actors even when they have no direct use-case
+  // associations, so candidate scoring sees the final hierarchy geometry.
+  const actorIds = new Set(actorNodes.map((node) => node.id));
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const edge of edges) {
+      if (
+        (edge.start !== "triangle" && edge.end !== "triangle") ||
+        !actorIds.has(edge.from) ||
+        !actorIds.has(edge.to)
+      )
+        continue;
+      if (relatedIds.has(edge.from) === relatedIds.has(edge.to)) continue;
+      relatedIds.add(edge.from);
+      relatedIds.add(edge.to);
+      changed = true;
+    }
+  }
+  const actors = actorNodes
+    .filter((node) => relatedIds.has(node.id))
     .sort((a, b) => a.id.localeCompare(b.id))
     .map((node) => ({ node, ...sizeNode(node, metrics), x: 0, y: 0 }));
+  const actorColumns = createActorColumns(actors, edges);
   const actorSide = new Map(
     actors.map(({ node }) => [node.id, node.actorKind === "system" ? 1 : -1]),
   );
@@ -244,20 +276,17 @@ export function layoutUseCaseBoundary(
       const targetPositions = new Map(
         candidateNodes.map((node) => [node.node.id, node] as const),
       );
-      for (const side of [-1, 1]) {
-        const column = candidateActors.filter(
-          (actor) => actorSide.get(actor.node.id) === side,
-        );
-        const columnWidth = Math.max(0, ...column.map((actor) => actor.width));
-        placeActorColumn(
-          column,
-          side < 0 ? -boundaryGap - columnWidth : boundsWidth + boundaryGap,
-          columnWidth,
-          boundsHeight,
-          targetPositions,
-          edges,
-        );
-      }
+      placeActorColumns(
+        actorColumns,
+        candidateActors,
+        0,
+        boundsWidth,
+        boundaryGap,
+        boundsHeight,
+        targetPositions,
+        edges,
+        actorGeneralization,
+      );
       const points = [
         ...positions,
         ...candidateActors.map((actor) => ({
@@ -399,6 +428,11 @@ export function layoutUseCaseBoundary(
     for (const candidate of finalists) {
       const all = [...candidate.candidateNodes, ...candidate.candidateActors];
       const byId = new Map(all.map((node) => [node.node.id, node]));
+      const actorRoutes = actorGeneralizationRoutes(
+        localEdges,
+        byId,
+        actorGeneralization,
+      );
       const routed: PositionedEdge[] = [];
       let exact =
         (boundsWidth * boundsHeight) / 4000 +
@@ -410,19 +444,18 @@ export function layoutUseCaseBoundary(
         const obstacles = all.filter(
           (node) => node !== source && node !== target,
         );
-        const route = straightUseCaseEdge(
-          edge,
-          source,
-          target,
-          obstacles,
-          routed,
-        );
+        const route =
+          actorRoutes.get(edge) ??
+          straightUseCaseEdge(edge, source, target, obstacles, routed);
         routed.push(route);
-        const [a, b] = route.points;
-        exact +=
-          obstacles.filter((node) => segmentHits(a, b, node, 2)).length *
-          1_000_000;
-        exact += Math.hypot(b.x - a.x, b.y - a.y) * 0.18;
+        for (let i = 1; i < route.points.length; i++) {
+          const a = route.points[i - 1],
+            b = route.points[i];
+          exact +=
+            obstacles.filter((node) => segmentHits(a, b, node, 2)).length *
+            1_000_000;
+          exact += Math.hypot(b.x - a.x, b.y - a.y) * 0.18;
+        }
       }
       exact += connectorCrossings(routed) * 10_000;
       const labels: Bounds[] = [];
@@ -461,7 +494,11 @@ export function layoutUseCaseBoundary(
           labels.filter((other) => overlaps(other, label, 4)).length * 100_000;
         exact +=
           routed.filter((other) =>
-            segmentHits(other.points[0], other.points[1], label, 1),
+            other.points
+              .slice(1)
+              .some((point, index) =>
+                segmentHits(other.points[index], point, label, 1),
+              ),
           ).length * 100_000;
         labels.push(label);
       }
@@ -498,7 +535,6 @@ interface Block {
   groups: PositionedGroup[];
 }
 
-const actorGap = 48;
 const boundaryGap = 112;
 
 // Keep actors independent of edge direction. Place each column near the
@@ -508,11 +544,9 @@ export function layoutUseCaseColumns(
   actors: PositionedNode[],
   edges: readonly DiagramEdgeData[],
   metrics: DiagramTextMetrics,
+  actorGeneralization?: DiagramData["actorGeneralization"],
 ): Block {
-  const human = actors.filter((actor) => actor.node.actorKind !== "system");
-  const system = actors.filter((actor) => actor.node.actorKind === "system");
-  const leftWidth = Math.max(0, ...human.map((actor) => actor.width));
-  const rightWidth = Math.max(0, ...system.map((actor) => actor.width));
+  const columns = createActorColumns(actors, edges);
   const centerWidth = Math.max(1, ...blocks.map((block) => block.width));
   const actorIds = new Set(actors.map((actor) => actor.node.id));
   const columnGap = Math.max(
@@ -521,7 +555,7 @@ export function layoutUseCaseColumns(
       .filter((edge) => actorIds.has(edge.from) || actorIds.has(edge.to))
       .map((edge) => relationshipRun(edge, metrics, true)),
   );
-  const centerX = leftWidth + (human.length ? columnGap : 0);
+  const centerX = columns.leftWidth + (columns.left.length ? columnGap : 0);
   let y = 0;
   for (const block of blocks) {
     const x = centerX + (centerWidth - block.width) / 2;
@@ -539,54 +573,31 @@ export function layoutUseCaseColumns(
     ...nodes.map((node) => [node.node.id, node] as const),
     ...groups.map((group) => [group.group.id, group] as const),
   ]);
-  function placeColumn(column: PositionedNode[], x: number, width: number) {
-    placeActorColumn(column, x, width, contentHeight, positions, edges);
-  }
-  const rightX = centerX + centerWidth + (system.length ? columnGap : 0);
-  placeColumn(human, 0, leftWidth);
-  placeColumn(system, rightX, rightWidth);
+  const rightX = centerX + centerWidth + (columns.right.length ? columnGap : 0);
+  placeActorColumns(
+    columns,
+    actors,
+    centerX,
+    centerX + centerWidth,
+    columnGap,
+    contentHeight,
+    positions,
+    edges,
+    actorGeneralization,
+  );
   nodes.push(...actors);
   const minY = Math.min(0, ...nodes.map((node) => node.y));
   const height =
     Math.max(contentHeight, ...nodes.map((node) => node.y + node.height)) -
     minY;
   if (minY < 0) for (const item of [...nodes, ...groups]) item.y -= minY;
-  return { id: "$root", nodes, groups, width: rightX + rightWidth, height };
-}
-
-function placeActorColumn(
-  column: PositionedNode[],
-  x: number,
-  width: number,
-  contentHeight: number,
-  positions: ReadonlyMap<string, Bounds>,
-  edges: readonly DiagramEdgeData[],
-) {
-  const desired = column.map((actor) => {
-    const connected = edges.flatMap((edge) => {
-      const id =
-        edge.from === actor.node.id
-          ? edge.to
-          : edge.to === actor.node.id
-            ? edge.from
-            : undefined;
-      const target = id ? positions.get(id) : undefined;
-      return target ? [target.y + target.height / 2] : [];
-    });
-    const center = connected.length
-      ? connected.reduce((sum, value) => sum + value, 0) / connected.length
-      : contentHeight / 2;
-    return { actor, y: center - 32 };
-  });
-  desired.sort(
-    (a, b) => a.y - b.y || a.actor.node.id.localeCompare(b.actor.node.id),
-  );
-  let bottom = -actorGap;
-  for (const { actor, y: preferred } of desired) {
-    actor.x = x + (width - actor.width) / 2;
-    actor.y = Math.max(preferred, bottom + actorGap);
-    bottom = actor.y + actor.height;
-  }
+  return {
+    id: "$root",
+    nodes,
+    groups,
+    width: rightX + columns.rightWidth,
+    height,
+  };
 }
 
 // Titles occupy real space in the boundary header, not a connector mask.

@@ -223,7 +223,9 @@ export function DiagramEdge({
   ...props
 }: DiagramEdgeProps) {
   const style = edge.edge.style;
-  const { start, end, dashed, thick } = edge.edge;
+  const { dashed, thick } = edge.edge;
+  const start = edge.sharedBranch ? undefined : edge.edge.start;
+  const end = edge.sharedBranch ? undefined : edge.edge.end;
   const shaft = shaftGeometry(edge, startInset, endInset);
   const d = pathFor(shaft.points, shaft.curve, squareBends);
   const pathRef = useRef<SVGPathElement>(null);

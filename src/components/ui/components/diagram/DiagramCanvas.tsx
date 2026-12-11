@@ -627,6 +627,7 @@ export function DiagramCanvas({
             const customWidth = edge.edge.style?.strokeWidth;
             const edgeWidth = customWidth ?? strokeWidth;
             const inset = (start: boolean) => {
+              if (edge.sharedBranch) return 0;
               const marker = start ? edge.edge.start : edge.edge.end;
               if (!marker) return 0;
               if (data.kind === "sequence")
@@ -651,7 +652,10 @@ export function DiagramCanvas({
                 markerStrokeWidth={edgeWidth}
                 startInset={inset(true)}
                 endInset={inset(false)}
-                squareBends={data.kind === "dfd"}
+                squareBends={
+                  data.kind === "dfd" ||
+                  (data.kind === "usecase" && edge.points.length > 2)
+                }
               />
             );
           })}

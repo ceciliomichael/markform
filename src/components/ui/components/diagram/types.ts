@@ -133,6 +133,8 @@ export interface DiagramChartData {
 }
 export interface DiagramData {
   kind?: DiagramKind;
+  /** Actor inheritance presentation for use-case diagrams. Defaults to shared. */
+  actorGeneralization?: "shared" | "separate";
   /** Level 0 is context; positive numbers are decomposition levels. "context" aliases 0. */
   level?: "context" | number;
   title?: string;
@@ -171,6 +173,8 @@ export interface PositionedGroup extends Bounds {
 export interface PositionedEdge {
   edge: DiagramEdgeData;
   points: Point[];
+  /** A shared inheritance branch terminates at a junction, without a marker. */
+  sharedBranch?: boolean;
   curve?: [Point, Point];
   label?: Bounds;
   startLabel?: Bounds;

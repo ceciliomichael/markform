@@ -51,10 +51,13 @@ export function parseUseCase(lines: SourceLine[]): DiagramData {
   const edges: DiagramEdgeData[] = [];
   const stack: DiagramGroupData[] = [];
   let direction: DiagramData["direction"] = "LR";
+  let actorGeneralization: DiagramData["actorGeneralization"];
   for (const { text, number } of lines) {
     let match: RegExpExecArray | null;
     if ((match = /^direction\s+(\w+)$/.exec(text))) {
       direction = directionOf(match[1]);
+    } else if ((match = /^generalization\s+(shared|separate)$/.exec(text))) {
+      actorGeneralization = match[1] as DiagramData["actorGeneralization"];
     } else if (
       (match =
         /^actor\s+([\w-]+)(?:\s+as\s+"([^"]+)")?(?:\s+<<(human|system)>>)?$/.exec(
@@ -64,7 +67,7 @@ export function parseUseCase(lines: SourceLine[]): DiagramData {
       nodes.set(match[1], {
         id: match[1],
         type: "actor",
-        label: match[2] ?? match[1],
+        label: cleanLabel(match[2] ?? match[1]),
         actorKind: match[3] === "system" ? "system" : "human",
         group: stack.at(-1)?.id,
       });
@@ -116,6 +119,7 @@ export function parseUseCase(lines: SourceLine[]): DiagramData {
   return {
     kind: "usecase",
     direction,
+    actorGeneralization,
     nodes: [...nodes.values()],
     groups,
     edges: edges.map((edge) =>
