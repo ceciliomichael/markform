@@ -8,7 +8,7 @@ import s from "./Tabs.module.css";
 export interface TabItem {
   value: string;
   label: string;
-  content: ReactNode;
+  content?: ReactNode;
   disabled?: boolean;
   icon?: ReactNode;
 }
@@ -24,6 +24,8 @@ export interface TabsProps
   orientation?: "horizontal" | "vertical";
   size?: ControlSize;
   fullWidth?: boolean;
+  /** Render a single-choice radio group without tab panels. */
+  selectionOnly?: boolean;
 }
 export function Tabs({
   label,
@@ -38,6 +40,7 @@ export function Tabs({
   orientation = "horizontal",
   size = "sm",
   fullWidth = false,
+  selectionOnly = false,
   className,
   ...props
 }: TabsProps) {
@@ -86,7 +89,7 @@ export function Tabs({
       data-orientation={orientation}
     >
       <div
-        role="tablist"
+        role={selectionOnly ? "radiogroup" : "tablist"}
         aria-label={props["aria-label"] ?? label}
         className={s.list}
         aria-orientation={orientation}
@@ -112,10 +115,12 @@ export function Tabs({
               refs.current[i] = el;
             }}
             type="button"
-            role="tab"
+            role={selectionOnly ? "radio" : "tab"}
             id={id + "-tab-" + i}
-            aria-controls={id + "-panel-" + i}
-            aria-selected={i === current}
+            aria-controls={selectionOnly ? undefined : id + "-panel-" + i}
+            aria-selected={selectionOnly ? undefined : i === current}
+            aria-checked={selectionOnly ? i === current : undefined}
+            data-selected={i === current}
             tabIndex={i === current ? 0 : -1}
             disabled={item.disabled}
             onClick={() => setValue(item.value)}
@@ -130,19 +135,20 @@ export function Tabs({
           </button>
         ))}
       </div>
-      {items.map((item, i) => (
-        <div
-          key={item.value}
-          role="tabpanel"
-          id={id + "-panel-" + i}
-          aria-labelledby={id + "-tab-" + i}
-          hidden={i !== current}
-          tabIndex={0}
-          className={s.panel}
-        >
-          {item.content}
-        </div>
-      ))}
+      {!selectionOnly &&
+        items.map((item, i) => (
+          <div
+            key={item.value}
+            role="tabpanel"
+            id={id + "-panel-" + i}
+            aria-labelledby={id + "-tab-" + i}
+            hidden={i !== current}
+            tabIndex={0}
+            className={s.panel}
+          >
+            {item.content}
+          </div>
+        ))}
     </div>
   );
 }

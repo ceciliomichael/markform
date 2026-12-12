@@ -8,8 +8,8 @@
 .list {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px;
+  gap: var(--ss-tab-group-gap, 4px);
+  padding: var(--ss-tab-group-padding, 4px);
   border-radius: var(--ss-group-radius, 10px);
   background: var(--ss-panel-2);
   box-shadow: var(--ss-field-shadow);
@@ -20,13 +20,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 30px;
+  min-height: var(--ss-control-height-sm);
   border: 0;
   border-radius: var(--ss-tab-radius, 7px);
   background: transparent;
-  padding: 7px 12px;
+  padding: var(--ss-tab-padding-block, 7px) 12px;
   font: inherit;
-  font-weight: 550;
+  font-weight: var(--ss-tab-weight, var(--ss-weight-medium));
   color: var(--ss-muted);
   cursor: pointer;
   box-shadow: var(--tab-shadow);
@@ -35,16 +35,16 @@
     color var(--ss-motion),
     box-shadow var(--ss-motion);
 }
-.list button[aria-selected="true"] {
+.list button[data-selected="true"] {
   background: var(--ss-panel);
   color: var(--ss-text);
   --tab-shadow: 0 1px 3px #00000012, 0 4px 8px #00000006;
 }
-.list button[aria-selected="false"]:hover:not(:disabled) {
+.list button[data-selected="false"]:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ss-panel-2), var(--ss-text) 12%);
   color: var(--ss-text);
 }
-.list button[aria-selected="true"]:hover:not(:disabled) {
+.list button[data-selected="true"]:hover:not(:disabled) {
   --tab-shadow: 0 3px 8px #00000014;
 }
 .list button:disabled {
@@ -111,31 +111,31 @@
   position: relative;
   gap: 6px;
 }
-.list[data-variant="line"] button[aria-selected="true"],
-.list[data-selected-style="none"] button[aria-selected="true"] {
+.list[data-variant="line"] button[data-selected="true"],
+.list[data-selected-style="none"] button[data-selected="true"] {
   background: transparent;
   --tab-shadow: 0 0 0 0 transparent;
 }
-.list[data-variant="ghost"] button[aria-selected="true"],
-.list[data-selected-style="ghost"] button[aria-selected="true"] {
+.list[data-variant="ghost"] button[data-selected="true"],
+.list[data-selected-style="ghost"] button[data-selected="true"] {
   background: var(--ss-selected);
   --tab-shadow: 0 0 0 0 transparent;
 }
-.list[data-selected-style="none"] button[aria-selected="true"] {
+.list[data-selected-style="none"] button[data-selected="true"] {
   background: transparent;
   --tab-shadow: 0 0 0 0 transparent;
 }
 .list:not([data-variant="default"])
-  button[aria-selected="true"]:hover:not(:disabled),
+  button[data-selected="true"]:hover:not(:disabled),
 .list:not([data-selected-style="default"])
-  button[aria-selected="true"]:hover:not(:disabled) {
+  button[data-selected="true"]:hover:not(:disabled) {
   --tab-shadow: 0 0 0 0 transparent;
 }
 .list[data-size="md"] button {
-  min-height: 36px;
+  min-height: var(--ss-control-height-md);
 }
 .list[data-size="lg"] button {
-  min-height: 44px;
+  min-height: var(--ss-control-height-lg);
 }
 .list[data-full-width="true"] {
   display: flex;
@@ -181,13 +181,13 @@
   height: 18px;
 }
 .list:not([data-indicator="none"]):not([data-indicator="bottom"])
-  button[aria-selected="true"]::after {
+  button[data-selected="true"]::after {
   content: "";
   position: absolute;
   background: var(--ss-text);
   pointer-events: none;
 }
-.list[data-indicator="bottom"] button[aria-selected="true"] .label {
+.list[data-indicator="bottom"] button[data-selected="true"] .label {
   text-decoration-line: underline;
   text-decoration-thickness: var(--ss-stroke-width, 1.5px);
   text-underline-offset: 0.23em;
@@ -209,25 +209,25 @@
 }
 /* Do not paint the panel itself: it may contain rounded surfaces. */
 .list
-button[aria-selected]:focus-visible:where(:not([data-ss-input="pointer"] *)),
+button[data-selected]:focus-visible:where(:not([data-ss-input="pointer"] *)),
 .root:has(> .panel:focus-visible:where(:not([data-ss-input="pointer"] *)))
   > .list
-  button[aria-selected="true"] {
+  button[data-selected="true"] {
   background: var(--ss-focus-surface);
 }
 @media (forced-colors: active) {
-  .list button[aria-selected="true"] {
+  .list button[data-selected="true"] {
     outline: 1px solid Highlight;
     outline-offset: -1px;
   }
-  .list button[aria-selected="true"]:focus-visible {
+  .list button[data-selected="true"]:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }
-  .list:not([data-indicator="none"]) button[aria-selected="true"]::after {
+  .list:not([data-indicator="none"]) button[data-selected="true"]::after {
     background: Highlight;
   }
-  .list[data-indicator="bottom"] button[aria-selected="true"] .label {
+  .list[data-indicator="bottom"] button[data-selected="true"] .label {
     text-decoration-color: Highlight;
   }
 }

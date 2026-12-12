@@ -341,10 +341,11 @@ export function layoutGraph(
     if (group) groups.unshift({ group, x: 0, y: 0, width, height });
     return { id: group?.id ?? "$root", width, height, nodes, groups };
   }
-  const initial =
+  const dataFlowBlock =
     data.kind === "dfd" && (direction === "LR" || direction === "RL")
       ? layoutDataFlowNodes(data, metrics, direction)
-      : build();
+      : undefined;
+  const initial = dataFlowBlock ?? build();
   const block =
     data.kind === "activity" && data.groups?.length
       ? layoutActivityLanes(
@@ -472,19 +473,26 @@ export function layoutGraph(
         actorRoutes?.get(originalEdge) ??
         straightUseCaseEdge(edge, source, target, obstacles, edges);
     } else {
-      result = routeEdge(
-        edge,
-        source,
-        target,
-        obstacles,
-        localDirection,
-        edges,
-        index,
-        metrics,
-        usesPlainRelationshipLabels(data.kind) &&
-          !(data.kind === "activity" && activityDecisionText(edge.label)),
-        data.kind === "dfd" ? data.edges : undefined,
-      );
+      result =
+        dataFlowBlock?.routes.get(originalEdge) ??
+        routeEdge(
+          edge,
+          source,
+          target,
+          obstacles,
+          localDirection,
+          dataFlowBlock
+            ? [
+                ...dataFlowBlock.routes.values(),
+                ...edges.filter((r) => !dataFlowBlock.routes.has(r.edge)),
+              ]
+            : edges,
+          index,
+          metrics,
+          usesPlainRelationshipLabels(data.kind) &&
+            !(data.kind === "activity" && activityDecisionText(edge.label)),
+          data.kind === "dfd" ? data.edges : undefined,
+        );
       if (data.kind === "flowchart" || !data.kind) {
         result = smoothForwardEdge(
           result,

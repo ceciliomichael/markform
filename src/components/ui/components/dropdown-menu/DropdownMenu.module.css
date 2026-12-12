@@ -42,12 +42,13 @@
   text-align: start;
   white-space: nowrap;
   border: 0;
-  border-radius: var(--ss-small-radius, 6px);
+  border-radius: var(--ss-menu-item-radius, var(--ss-small-radius, 6px));
   padding: 9px;
   background: transparent;
   color: var(--ss-text);
   text-decoration: none;
   font: inherit;
+  font-weight: var(--ss-weight-option, var(--ss-weight-regular));
   cursor: pointer;
   transition:
     background-color var(--ss-motion),
@@ -95,6 +96,8 @@
 .chevron {
   display: block;
   flex: none;
+  width: var(--ss-dropdown-chevron-size, 16px);
+  height: var(--ss-dropdown-chevron-size, 16px);
   transition: transform var(--ss-motion);
 }
 .root > button[aria-expanded="true"] .chevron {
