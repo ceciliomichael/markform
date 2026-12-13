@@ -14,12 +14,20 @@ type Point = { x: number; y: number };
 type Size = { width: number; height: number };
 type Rect = Point & Size;
 
-function bounds(viewer: Size, toolbar: Size) {
+function bounds(viewer: Size, toolbar: Size, navigation?: Rect) {
   const maxX = Math.max(0, viewer.width - toolbar.width);
   const maxY = Math.max(0, viewer.height - toolbar.height);
   const minX = Math.min(inset, maxX / 2);
   const minY = Math.min(inset, maxY / 2);
-  return { minX, minY, maxX: maxX - minX, maxY: maxY - minY };
+  const bottomInset = navigation
+    ? Math.max(inset, viewer.height - navigation.y - navigation.height)
+    : inset;
+  return {
+    minX,
+    minY,
+    maxX: maxX - minX,
+    maxY: Math.max(minY, maxY - bottomInset),
+  };
 }
 
 export function resolveToolbarPosition(
@@ -29,7 +37,7 @@ export function resolveToolbarPosition(
   navigation?: Rect,
   previous?: Point,
 ): Point {
-  const { minX, minY, maxX, maxY } = bounds(viewer, toolbar);
+  const { minX, minY, maxX, maxY } = bounds(viewer, toolbar, navigation);
   const clamp = ({ x, y }: Point) => ({
     x: Math.max(minX, Math.min(maxX, x)),
     y: Math.max(minY, Math.min(maxY, y)),
@@ -90,8 +98,13 @@ export function resolveToolbarPosition(
   return candidates[0] ?? { x: target.x, y: minY };
 }
 
-function normalized(point: Point, viewer: Size, toolbar: Size): Point {
-  const { minX, minY, maxX, maxY } = bounds(viewer, toolbar);
+function normalized(
+  point: Point,
+  viewer: Size,
+  toolbar: Size,
+  navigation?: Rect,
+): Point {
+  const { minX, minY, maxX, maxY } = bounds(viewer, toolbar, navigation);
   return {
     x: maxX > minX ? (point.x - minX) / (maxX - minX) : 0.5,
     y: maxY > minY ? (point.y - minY) / (maxY - minY) : 0,
@@ -128,13 +141,6 @@ export function useToolbarDrag(enabled: boolean) {
       if (!element || !host || !host.clientWidth || !host.clientHeight) return;
       const viewer = { width: host.clientWidth, height: host.clientHeight };
       const size = { width: element.offsetWidth, height: element.offsetHeight };
-      const limits = bounds(viewer, size);
-      const desired = relative
-        ? {
-            x: limits.minX + point.x * (limits.maxX - limits.minX),
-            y: limits.minY + point.y * (limits.maxY - limits.minY),
-          }
-        : point;
       const hostRect = host.getBoundingClientRect();
       const nav = host.querySelector<HTMLElement>(
         "[data-diagram-gallery-navigation]",
@@ -149,6 +155,13 @@ export function useToolbarDrag(enabled: boolean) {
               height: rect.height,
             }
           : undefined;
+      const limits = bounds(viewer, size, obstacle);
+      const desired = relative
+        ? {
+            x: limits.minX + point.x * (limits.maxX - limits.minX),
+            y: limits.minY + point.y * (limits.maxY - limits.minY),
+          }
+        : point;
       const toolbarRect = element.getBoundingClientRect();
       const previous = remember
         ? {
@@ -167,7 +180,7 @@ export function useToolbarDrag(enabled: boolean) {
       host.style.setProperty("--diagram-toolbar-top", position.y + "px");
       host.style.setProperty("--diagram-toolbar-translate", "0 0");
       if (remember) {
-        preference.current = normalized(position, viewer, size);
+        preference.current = normalized(position, viewer, size, obstacle);
       }
     },
     [],

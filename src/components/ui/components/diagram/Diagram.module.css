@@ -367,7 +367,8 @@ dialog.expandedDialog[data-size="full"] {
   min-height: 0;
 }
 .expanded > .toolbar {
-  --diagram-toolbar-padding: 4px;
+  --diagram-toolbar-padding: var(--diagram-floating-padding, 4px);
+  --ss-control-height-sm: var(--diagram-floating-button-size, 30px);
   position: absolute;
   z-index: 2;
   top: var(--diagram-toolbar-top, 16px);
