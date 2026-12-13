@@ -5,6 +5,7 @@ import { cx } from "../../utilities/classes";
 import type { RootProps, ValueState } from "../../utilities/types";
 import { useControllableState } from "../../utilities/useControllableState";
 import { Chevron } from "../../utilities/Chevron";
+import { TooltipLabel } from "../tooltip/internal/TooltipLabel";
 import s from "./Accordion.module.css";
 
 export interface AccordionItem {
@@ -40,9 +41,9 @@ function Item({
             {item.icon}
           </span>
         )}
-        <span className={s.title} title={item.title}>
+        <TooltipLabel className={s.title} hint={item.title}>
           {item.title}
-        </span>
+        </TooltipLabel>
         <Chevron className={s.chevron} />
       </button>
       <div

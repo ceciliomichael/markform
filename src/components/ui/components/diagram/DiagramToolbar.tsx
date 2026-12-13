@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CloseIcon } from "../../utilities/CloseIcon";
 import type { ElementProps } from "../../utilities/types";
 import { Button, IconButton } from "../button/Button";
 import { Tooltip } from "../tooltip/Tooltip";
+import { useMergedRef } from "../../utilities/useMergedRef";
+import { useToolbarDrag } from "./viewer/useToolbarDrag";
 import s from "./Diagram.module.css";
 export interface DiagramToolbarProps extends ElementProps<"div", "children"> {
   zoom: number;
@@ -11,6 +13,8 @@ export interface DiagramToolbarProps extends ElementProps<"div", "children"> {
   onExport: () => void | Promise<void>;
   onSave?: () => void | Promise<void>;
   onClose?: () => void;
+  /** Enable the move handle when hosted in the expanded diagram viewer. */
+  movable?: boolean;
   onExpand?: () => void;
   onSource?: () => void;
   showingSource?: boolean;
@@ -23,15 +27,24 @@ export function DiagramToolbar({
   onExport,
   onSave,
   onClose,
+  movable = false,
   onExpand,
   onSource,
   showingSource,
   disabled,
+  ref,
   ...props
 }: DiagramToolbarProps) {
+  const drag = useToolbarDrag(movable);
+  const mergedRef = useMergedRef(drag.toolbar, ref);
   const [copyStatus, setCopyStatus] = useState<
     "idle" | "copying" | "copied" | "error"
   >("idle");
+  useEffect(() => {
+    if (copyStatus !== "copied" && copyStatus !== "error") return;
+    const timeout = window.setTimeout(() => setCopyStatus("idle"), 1500);
+    return () => window.clearTimeout(timeout);
+  }, [copyStatus]);
   const [saveStatus, setSaveStatus] = useState<
     "idle" | "saving" | "saved" | "error"
   >("idle");
@@ -55,8 +68,36 @@ export function DiagramToolbar({
   return (
     <div
       {...props}
+      ref={mergedRef}
       className={[s.toolbar, props.className].filter(Boolean).join(" ")}
     >
+      {movable && (
+        <Tooltip content="Move toolbar" disabled={drag.dragging}>
+          <IconButton
+            label="Move toolbar"
+            aria-description="Drag to move, or use arrow keys."
+            data-diagram-toolbar-grip=""
+            data-dragging={drag.dragging || undefined}
+            className={s.toolbarGrip}
+            size="sm"
+            variant="ghost"
+            onPointerDown={drag.onPointerDown}
+            onPointerMove={drag.onPointerMove}
+            onPointerUp={drag.onPointerEnd}
+            onPointerCancel={drag.onPointerEnd}
+            onLostPointerCapture={drag.onPointerEnd}
+            onKeyDown={drag.onKeyDown}
+          >
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              {[5, 11].map((x) =>
+                [3, 8, 13].map((y) => (
+                  <circle key={x + ":" + y} cx={x} cy={y} r="1.3" />
+                )),
+              )}
+            </svg>
+          </IconButton>
+        </Tooltip>
+      )}
       {onSource && (
         <Button variant="ghost" size="sm" onClick={onSource}>
           {showingSource ? "Diagram" : "Source"}
@@ -123,7 +164,13 @@ export function DiagramToolbar({
           </svg>
         </IconButton>
       </Tooltip>
-      <Tooltip content={copyLabel}>
+      <Tooltip
+        content={copyLabel}
+        feedback={copyStatus === "copied" || copyStatus === "error"}
+        onDismiss={() => {
+          if (copyStatus !== "copying") setCopyStatus("idle");
+        }}
+      >
         <IconButton
           label={copyLabel}
           size="sm"

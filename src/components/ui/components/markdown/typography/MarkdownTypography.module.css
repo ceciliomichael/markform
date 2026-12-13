@@ -39,14 +39,14 @@
   color: var(--ss-muted);
   opacity: 0.65;
 }
-.heading > .anchor {
+.heading .anchor {
   font: inherit;
   inline-size: 24px;
   block-size: 24px;
   min-block-size: 0;
   margin-block: min(0px, calc((1lh - 24px) / 2));
 }
-.heading > .anchor > svg {
+.heading .anchor > svg {
   width: 16px;
   height: 16px;
 }

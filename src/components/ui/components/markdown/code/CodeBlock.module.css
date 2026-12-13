@@ -50,12 +50,66 @@
   inset-block-start: 3px;
   inset-inline-end: 8px;
   display: flex;
+  z-index: 2;
   background: var(--ss-code-surface);
   border-radius: var(--ss-control-radius);
 }
-.block[data-copy-only] .pre {
+.viewer {
+  position: relative;
+  min-width: 0;
+  font:
+    var(--ss-weight-regular) var(--ss-font-size-control) /
+    var(--ss-code-line-height) var(--ss-font-code, monospace);
+}
+.engine {
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+.viewer:not([data-viewer-status="ready"]) > .engine {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.block[data-copy-only] .viewer {
   padding-inline-end: 44px;
   min-height: 36px;
+}
+.block[data-copy-only] .pre {
+  padding-inline-end: 0;
+}
+.engine :global(.monaco-editor),
+.engine :global(.monaco-editor-background),
+.engine :global(.monaco-editor .margin) {
+  background-color: var(--ss-code-surface);
+}
+.engine :global(.monaco-editor .margin) {
+  box-shadow: none;
+}
+.engine :global(.monaco-editor .line-numbers) {
+  font-variant-numeric: tabular-nums;
+}
+.engine :global(.monaco-editor .selected-text) {
+  border-radius: 0;
+}
+.engine :global(.monaco-editor-overlaymessage) {
+  display: none !important;
+}
+.addedLine {
+  background-color: var(--ss-green-bg);
+}
+.removedLine {
+  background-color: var(--ss-red-bg);
+}
+.highlightedLine {
+  background-color: var(--ss-selected);
+}
+.viewerError {
+  display: block;
+  padding: 4px 12px;
+  font-size: var(--ss-font-size-control);
+  color: var(--ss-muted);
 }
 .pre {
   margin: 0;

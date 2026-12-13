@@ -22,7 +22,13 @@
   justify-content: center;
   min-height: var(--ss-control-height-sm);
   border: 0;
-  border-radius: var(--ss-tab-radius, 7px);
+  border-radius: var(
+    --ss-tab-radius,
+    max(
+      0px,
+      calc(var(--ss-group-radius, 10px) - var(--ss-tab-group-padding, 4px))
+    )
+  );
   background: transparent;
   padding: var(--ss-tab-padding-block, 7px) 12px;
   font: inherit;
@@ -106,6 +112,9 @@
   background: transparent;
   box-shadow: none;
   padding: 0;
+}
+.list:is([data-variant="line"], [data-variant="ghost"]) button {
+  border-radius: var(--ss-tab-radius, var(--ss-control-radius));
 }
 .list button {
   position: relative;

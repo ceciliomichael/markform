@@ -5,13 +5,13 @@ import { cx } from "../../utilities/classes";
 import type { ElementProps } from "../../utilities/types";
 import { useMergedRef } from "../../utilities/useMergedRef";
 import { Alert } from "../alert/Alert";
-import { Button } from "../button/Button";
 import { Card } from "../card/Card";
 import {
   type ExtendedChartKind,
   isExtendedKind,
 } from "../charts/internal/chartModels";
 import { Dialog } from "../dialog/Dialog";
+import { CodeBlock } from "../markdown/code/CodeBlock";
 import s from "./Diagram.module.css";
 import { DiagramGalleryNavigation, useDiagramGallery } from "./DiagramGallery";
 import galleryStyles from "./DiagramGallery.module.css";
@@ -103,35 +103,15 @@ export interface DiagramSourceProps
   extends Omit<ElementProps<"div">, "children"> {
   source: string;
 }
-export function DiagramSource({
-  source,
-  className,
-  ...props
-}: DiagramSourceProps) {
-  const [status, setStatus] = useState("Copy source");
+export function DiagramSource({ source, ...props }: DiagramSourceProps) {
+  const language = source.trimStart().startsWith("{") ? "json" : "mermaid";
   return (
-    <div {...props} className={cx(s.source, className)}>
-      <div className={s.sourceHeader}>
-        <span>Diagram source</span>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(source);
-              setStatus("Copied");
-            } catch {
-              setStatus("Copy unavailable");
-            }
-          }}
-        >
-          {status}
-        </Button>
-      </div>
-      <pre tabIndex={0}>
-        <code>{source}</code>
-      </pre>
-    </div>
+    <CodeBlock
+      {...props}
+      code={source}
+      language={language}
+      filename="Diagram source"
+    />
   );
 }
 export function Diagram({
@@ -339,6 +319,7 @@ export function Diagram({
           setSaveRequest({ expanded: isExpanded, filename });
         }}
         onClose={isExpanded ? () => changeExpanded(false) : undefined}
+        movable={isExpanded}
         onExpand={
           isExpanded
             ? undefined

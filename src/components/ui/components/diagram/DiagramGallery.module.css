@@ -3,6 +3,7 @@
 }
 .navigation {
   --gallery-button-size: 30px;
+  --gallery-padding: 4px;
   position: absolute;
   z-index: 2;
   inset-inline-start: 50%;
@@ -11,9 +12,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px;
-  border: 1px solid var(--ss-line);
-  border-radius: 999px;
+  padding: var(--gallery-padding);
+  border: 0;
+  border-radius: var(--ss-card-radius);
   background: var(--ss-panel);
   box-shadow: var(--ss-floating-shadow);
   color: var(--ss-text);
@@ -36,6 +37,7 @@
   min-width: var(--gallery-button-size);
   min-height: var(--gallery-button-size);
   padding: 0;
+  border-radius: max(0px, calc(var(--ss-card-radius) - var(--gallery-padding)));
 }
 .navigation button > svg {
   display: block;
@@ -56,6 +58,6 @@
 }
 @media (forced-colors: active) {
   .navigation {
-    border-color: CanvasText;
+    border: 1px solid CanvasText;
   }
 }

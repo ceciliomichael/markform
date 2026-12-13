@@ -131,7 +131,7 @@ export function useDiagramNavigation({
           return;
         if (
           target.closest(
-            "input,textarea,select,[contenteditable]:not([contenteditable='false']),[role='textbox'],[role='combobox'],[role='listbox'],[role='slider'],[role='spinbutton'],[role='menu']",
+            "input,textarea,select,[contenteditable]:not([contenteditable='false']),[role='textbox'],[role='combobox'],[role='listbox'],[role='slider'],[role='spinbutton'],[role='menu'],[data-diagram-toolbar-grip]",
           )
         )
           return;

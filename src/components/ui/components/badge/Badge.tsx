@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { ElementProps, Tone } from "../../utilities/types";
 import { cx } from "../../utilities/classes";
+import { TooltipLabel } from "../tooltip/internal/TooltipLabel";
 import s from "./Badge.module.css";
 export interface BadgeProps extends ElementProps<"span"> {
   tone?: Tone;
@@ -28,12 +29,12 @@ export function Badge({
           {leadingIcon}
         </span>
       )}
-      <span
+      <TooltipLabel
         className={s.label}
-        title={typeof children === "string" ? children : undefined}
+        hint={typeof children === "string" ? children : undefined}
       >
         {children}
-      </span>
+      </TooltipLabel>
       {trailingIcon && (
         <span className={s.icon} aria-hidden="true">
           {trailingIcon}

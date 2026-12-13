@@ -63,7 +63,9 @@ export function HierarchicalCharts({
                   min === max ? 0.65 : 0.12 + (0.88 * (v - min)) / (max - min)
                 }
               >
-                <title>{label + " · " + columns[j] + ": " + v}</title>
+                <desc data-ss-tooltip="">
+                  {label + " · " + columns[j] + ": " + v}
+                </desc>
               </rect>
             ))}
           </g>
@@ -103,7 +105,7 @@ export function HierarchicalCharts({
                 rx={4}
                 fill={paletteColor(model.palette, i, item.color)}
               >
-                <title>{item.label + ": " + item.value}</title>
+                <desc data-ss-tooltip="">{item.label + ": " + item.value}</desc>
               </rect>
               <Label
                 x={available + 30}
@@ -154,7 +156,9 @@ export function HierarchicalCharts({
             stroke="var(--ss-panel)"
             strokeWidth={2}
           >
-            <title>{item.label + ": " + treeValue(item)}</title>
+            <desc data-ss-tooltip="">
+              {item.label + ": " + treeValue(item)}
+            </desc>
           </rect>
           {item.children
             ? cells(item.children, box, depth + 1, depth ? base : i, color)

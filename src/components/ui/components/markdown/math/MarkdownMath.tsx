@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { cx } from "../../../utilities/classes";
 import type { ElementProps } from "../../../utilities/types";
+import { TooltipLabel } from "../../tooltip/internal/TooltipLabel";
 import s from "./MarkdownMath.module.css";
 export interface MarkdownMathProps
   extends Omit<ElementProps<"span">, "children"> {
@@ -60,9 +61,16 @@ export function MarkdownMath({
       {match?.html ? (
         <span dangerouslySetInnerHTML={{ __html: match.html }} />
       ) : (
-        <span title={match?.failed ? "Unable to render equation" : undefined}>
+        <TooltipLabel
+          hint={match?.failed ? "Unable to render equation" : undefined}
+          always
+          tabIndex={match?.failed ? 0 : undefined}
+          aria-description={
+            match?.failed ? "Unable to render equation" : undefined
+          }
+        >
           {expression}
-        </span>
+        </TooltipLabel>
       )}
     </span>
   );

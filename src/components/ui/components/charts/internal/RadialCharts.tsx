@@ -40,14 +40,14 @@ export function RadialCharts({
                 strokeDasharray={length + " " + Math.max(0, circ - length)}
                 strokeDashoffset={-start}
               >
-                <title>
+                <desc data-ss-tooltip="">
                   {item.label +
                     ": " +
                     item.value +
                     " (" +
                     formatNumber((item.value / total) * 100) +
                     "%)"}
-                </title>
+                </desc>
               </circle>
             );
           })}
@@ -94,7 +94,7 @@ export function RadialCharts({
             strokeLinecap="round"
             strokeDasharray={(circ * (value - min)) / (max - min) + " " + circ}
           >
-            <title>{value + " of " + max}</title>
+            <desc data-ss-tooltip="">{value + " of " + max}</desc>
           </path>
         )}
         <text
@@ -194,7 +194,9 @@ export function RadialCharts({
                 r={3}
                 fill={color(i, s.color)}
               >
-                <title>{s.name + " · " + labels[j] + ": " + v}</title>
+                <desc data-ss-tooltip="">
+                  {s.name + " · " + labels[j] + ": " + v}
+                </desc>
               </circle>
             );
           })}

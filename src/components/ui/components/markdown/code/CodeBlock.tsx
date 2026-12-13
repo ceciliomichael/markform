@@ -14,6 +14,8 @@ import { cx } from "../../../utilities/classes";
 import type { ElementProps } from "../../../utilities/types";
 import type { HighlightLines, HighlightToken } from "./highlight";
 import { getCodeLanguageInfo, resolveCodeLanguage } from "./language";
+import { TooltipLabel } from "../../tooltip/internal/TooltipLabel";
+import { MonacoCodeView } from "./MonacoCodeView";
 import s from "./CodeBlock.module.css";
 
 export interface CodeCopyProps
@@ -34,7 +36,11 @@ export function CodeCopy({ code, onClick, ...props }: CodeCopyProps) {
         ? "Copy unavailable"
         : "Copy code";
   return (
-    <Tooltip content={label}>
+    <Tooltip
+      content={label}
+      feedback={status !== "idle"}
+      onDismiss={() => setStatus("idle")}
+    >
       <IconButton
         {...props}
         label={label}
@@ -86,7 +92,7 @@ const fallbackGlyphs: Record<string, string> = {
   csharp: "M10 6a5 5 0 1 0 0 12M15 5l-2 14M20 5l-2 14M12 10h10M11 15h10",
 };
 
-function CodeLanguageIcon({
+export function CodeLanguageIcon({
   info,
 }: {
   info: ReturnType<typeof getCodeLanguageInfo>;
@@ -140,9 +146,9 @@ export function CodeHeader({
   return (
     <div {...props} className={cx(s.header, className)}>
       <CodeLanguageIcon info={info} />
-      <span className={s.filename} title={filename || info.label}>
+      <TooltipLabel className={s.filename} hint={filename || info.label}>
         {filename || info.label}
-      </span>
+      </TooltipLabel>
       {children}
       {copy && <CodeCopy code={code} />}
     </div>
@@ -204,22 +210,18 @@ export interface CodeBlockProps extends Omit<ElementProps<"div">, "children"> {
   showHeader?: boolean;
   copy?: boolean;
   highlight?: boolean;
+  maxHeight?: number;
 }
-export function CodeBlock({
+function PendingCode({
   code,
-  language = "text",
+  language: resolvedLanguage = "text",
   filename,
   lineNumbers = false,
   highlightLines = [],
   diff = false,
-  wrap = false,
-  showHeader = true,
-  copy = true,
   highlight = true,
-  className,
-  ...props
+  maxHeight = 480,
 }: CodeBlockProps) {
-  const resolvedLanguage = resolveCodeLanguage(language, filename);
   const [result, setResult] = useState<{
     code: string;
     language: string;
@@ -249,11 +251,70 @@ export function CodeBlock({
       ? result.lines
       : code.split("\n").map((content) => [{ content }]);
   return (
+    <pre
+      className={s.pre}
+      tabIndex={0}
+      aria-label={filename || resolvedLanguage + " code"}
+      style={{ maxHeight }}
+    >
+      <code
+        style={
+          {
+            "--ss-code-gutter":
+              Math.max(2.4, String(lines.length).length) + "ch",
+          } as CSSProperties
+        }
+      >
+        {lines.map((tokens, i) => {
+          const text = tokens.map((token) => token.content).join("");
+          const change =
+            diff || resolvedLanguage === "diff"
+              ? text.startsWith("+") && !text.startsWith("+++")
+                ? "added"
+                : text.startsWith("-") && !text.startsWith("---")
+                  ? "removed"
+                  : undefined
+              : undefined;
+          return (
+            <Fragment key={i}>
+              <CodeLine
+                number={lineNumbers ? i + 1 : undefined}
+                highlighted={highlightLines.includes(i + 1)}
+                diff={change}
+                tokens={tokens}
+              />
+              {i < lines.length - 1 ? "\n" : null}
+            </Fragment>
+          );
+        })}
+      </code>
+    </pre>
+  );
+}
+export function CodeBlock({
+  code,
+  language = "text",
+  filename,
+  lineNumbers = false,
+  highlightLines = [],
+  diff = false,
+  wrap = false,
+  showHeader = true,
+  copy = true,
+  highlight = true,
+  maxHeight = 480,
+  className,
+  ...props
+}: CodeBlockProps) {
+  const resolvedLanguage = resolveCodeLanguage(language, filename);
+  const limit = Number.isFinite(maxHeight) ? Math.max(40, maxHeight) : 480;
+  return (
     <div
       {...props}
       className={cx(s.block, className)}
       data-wrap={wrap || undefined}
       data-copy-only={(!showHeader && copy) || undefined}
+      data-code-block=""
     >
       {showHeader ? (
         <CodeHeader
@@ -269,43 +330,28 @@ export function CodeBlock({
           </div>
         )
       )}
-      <pre
-        className={s.pre}
-        tabIndex={0}
-        aria-label={filename || resolvedLanguage + " code"}
+      <MonacoCodeView
+        code={code}
+        language={resolvedLanguage}
+        label={filename || resolvedLanguage + " code"}
+        lineNumbers={lineNumbers}
+        highlightLines={highlightLines}
+        diff={diff || resolvedLanguage === "diff"}
+        wrap={wrap}
+        highlight={highlight}
+        maxHeight={limit}
       >
-        <code
-          style={
-            {
-              "--ss-code-gutter":
-                Math.max(2.4, String(lines.length).length) + "ch",
-            } as CSSProperties
-          }
-        >
-          {lines.map((tokens, i) => {
-            const text = tokens.map((token) => token.content).join("");
-            const change =
-              diff || resolvedLanguage === "diff"
-                ? text.startsWith("+") && !text.startsWith("+++")
-                  ? "added"
-                  : text.startsWith("-") && !text.startsWith("---")
-                    ? "removed"
-                    : undefined
-                : undefined;
-            return (
-              <Fragment key={i}>
-                <CodeLine
-                  number={lineNumbers ? i + 1 : undefined}
-                  highlighted={highlightLines.includes(i + 1)}
-                  diff={change}
-                  tokens={tokens}
-                />
-                {i < lines.length - 1 ? "\n" : null}
-              </Fragment>
-            );
-          })}
-        </code>
-      </pre>
+        <PendingCode
+          code={code}
+          language={resolvedLanguage}
+          filename={filename}
+          lineNumbers={lineNumbers}
+          highlightLines={highlightLines}
+          diff={diff}
+          highlight={highlight}
+          maxHeight={limit}
+        />
+      </MonacoCodeView>
     </div>
   );
 }

@@ -65,9 +65,9 @@ export function CartesianCharts({
                     r={3.5}
                     fill={c}
                   >
-                    <title>
+                    <desc data-ss-tooltip="">
                       {s.name + " · " + labels[j] + ": " + s.values[j]}
-                    </title>
+                    </desc>
                   </circle>
                 ))}
               </g>
@@ -116,13 +116,13 @@ export function CartesianCharts({
                   (s.value < 0 ? "var(--ss-red)" : "var(--ss-green)")
                 }
               >
-                <title>
+                <desc data-ss-tooltip="">
                   {s.label +
                     ": " +
                     s.value +
                     " · Total: " +
                     formatNumber(s.end)}
-                </title>
+                </desc>
               </rect>
             </g>
           ))}
@@ -178,7 +178,7 @@ export function CartesianCharts({
                 fillOpacity={0.72}
                 stroke={color(i, s.color)}
               >
-                <title>
+                <desc data-ss-tooltip="">
                   {(p.label ?? s.name) +
                     ": (" +
                     p.x +
@@ -186,7 +186,7 @@ export function CartesianCharts({
                     p.y +
                     ")" +
                     (model.kind === "bubble" ? " · Size: " + p.size : "")}
-                </title>
+                </desc>
               </circle>
             ))}
           </g>

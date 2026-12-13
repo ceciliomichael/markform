@@ -108,12 +108,15 @@ export function DiagramGalleryNavigation({
   const next = entries[index + 1];
 
   return (
-    <nav className={styles.navigation} aria-label="Diagram navigation">
+    <nav
+      className={styles.navigation}
+      aria-label="Diagram navigation"
+      data-diagram-gallery-navigation=""
+    >
       <Tooltip content="Previous diagram (←)" side="top">
         <IconButton
           className={styles.previous}
           variant="ghost"
-          shape="circle"
           size="sm"
           label="Previous diagram"
           aria-keyshortcuts="ArrowLeft"
@@ -145,7 +148,6 @@ export function DiagramGalleryNavigation({
         <IconButton
           className={styles.next}
           variant="ghost"
-          shape="circle"
           size="sm"
           label="Next diagram"
           aria-keyshortcuts="ArrowRight"

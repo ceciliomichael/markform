@@ -1,6 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import "../../utilities/focusModality";
 import { useMergedRef } from "../../utilities/useMergedRef";
+import { hasKeyboardFocusIntent } from "../../utilities/focusModality";
+import { Tooltip } from "../tooltip/Tooltip";
 import type { ElementProps } from "../../utilities/types";
 import type {
   Bounds,
@@ -169,7 +171,7 @@ function TimelineCanvas({
       />
       {layout.groups.map((group) => (
         <g key={group.x} data-timeline-period={group.label}>
-          <title>{group.label}</title>
+          <desc data-ss-tooltip="">{group.label}</desc>
           <path
             className={s.gridLine}
             d={`M${group.x} ${layout.headerTop}V${layout.headerBottom}`}
@@ -241,7 +243,7 @@ function TimelineCanvas({
             aria-label={timelineTaskDescription(row.task)}
             tabIndex={0}
           >
-            <title>{timelineTaskDescription(row.task)}</title>
+            <desc data-ss-tooltip="">{timelineTaskDescription(row.task)}</desc>
             <DiagramText
               lines={row.lines}
               centerX={36}
@@ -314,7 +316,7 @@ function ChartCanvas({
               fill={chartColor(data, i)}
               className={s.pieSlice}
             >
-              <title>{chart.labels[i] + ": " + value}</title>
+              <desc data-ss-tooltip="">{chart.labels[i] + ": " + value}</desc>
             </path>
           );
         })}
@@ -448,7 +450,9 @@ function ChartCanvas({
                     fill={color}
                     className={s.chartBar}
                   >
-                    <title>{chart.labels[i] + ": " + value}</title>
+                    <desc data-ss-tooltip="">
+                      {chart.labels[i] + ": " + value}
+                    </desc>
                   </rect>
                 ))}
               </g>
@@ -474,7 +478,9 @@ function ChartCanvas({
                   fill={color}
                   className={s.chartPoint}
                 >
-                  <title>{chart.labels[i] + ": " + value}</title>
+                  <desc data-ss-tooltip="">
+                    {chart.labels[i] + ": " + value}
+                  </desc>
                 </circle>
               ))}
             </g>
@@ -527,6 +533,35 @@ export function DiagramCanvas({
   const svgRef = useRef<SVGSVGElement>(null);
   const mergedRef = useMergedRef(svgRef, ref);
   const [strokeWidth, setStrokeWidth] = useState(1.5);
+  const [hint, setHint] = useState<{ target: Element; content: string } | null>(
+    null,
+  );
+  function showHint(target: EventTarget | null) {
+    let element = target instanceof SVGElement ? target : null;
+    while (element && element !== svgRef.current) {
+      const description = [...element.children].find((child) =>
+        child.matches("desc[data-ss-tooltip]"),
+      );
+      const content = description?.textContent;
+      if (content) {
+        const anchor = element;
+        setHint((previous) =>
+          previous?.target === anchor && previous.content === content
+            ? previous
+            : { target: anchor, content },
+        );
+        return;
+      }
+      element =
+        element.parentElement instanceof SVGElement
+          ? element.parentElement
+          : null;
+    }
+    setHint(null);
+  }
+  useLayoutEffect(() => {
+    setHint(null);
+  }, [data, title]);
   useLayoutEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
@@ -568,114 +603,163 @@ export function DiagramCanvas({
   const edgeMarkerPrefix = (width: number) =>
     markerPrefix + "-width-" + String(width).replace(".", "_");
   return (
-    <svg
-      {...props}
-      ref={mergedRef}
-      xmlns="http://www.w3.org/2000/svg"
-      className={[s.canvas, className].filter(Boolean).join(" ")}
-      viewBox={`0 0 ${size.width} ${size.height}`}
-      width={size.width}
-      height={size.height}
-      role="img"
-      aria-label={props["aria-label"] ?? title}
-      data-diagram-kind={data.kind ?? "flowchart"}
-    >
-      <title>{title}</title>
-      <DiagramMarkers prefix={markerPrefix} markerStrokeWidth={strokeWidth} />
-      {customWidths.map((width) => (
-        <DiagramMarkers
-          key={width}
-          prefix={edgeMarkerPrefix(width)}
-          markerStrokeWidth={width}
-          customStrokeWidth={width}
-        />
-      ))}
-      {data.extendedChart ? (
-        <ExtendedChartCanvas model={data.extendedChart} metrics={metrics} />
-      ) : data.kind === "gantt" ? (
-        <TimelineCanvas
-          data={data}
-          metrics={metrics}
-          markerPrefix={markerPrefix}
-        />
-      ) : data.kind === "pie" || data.kind === "xy" ? (
-        <ChartCanvas data={data} metrics={metrics} />
-      ) : (
-        <>
-          {layout?.groups.map((group) => (
-            <DiagramGroup
-              key={group.group.id}
-              group={group}
-              metrics={metrics}
-              kind={data.kind}
-            />
-          ))}
-          {data.kind === "sequence" &&
-            layout?.nodes.map((node) => (
-              <path
-                key={node.node.id}
-                className={s.lifeline}
-                data-lifeline-id={node.node.id}
-                style={{
-                  stroke: node.node.style?.lifeline,
-                  strokeOpacity: node.node.style?.lifeline ? 1 : undefined,
-                }}
-                d={`M${node.x + node.width / 2} ${node.y + node.height}V${layout.height - 24}`}
+    <>
+      <svg
+        {...props}
+        ref={mergedRef}
+        xmlns="http://www.w3.org/2000/svg"
+        className={[s.canvas, className].filter(Boolean).join(" ")}
+        viewBox={`0 0 ${size.width} ${size.height}`}
+        width={size.width}
+        height={size.height}
+        role="img"
+        aria-label={props["aria-label"] ?? title}
+        data-diagram-kind={data.kind ?? "flowchart"}
+        onPointerMove={(event) => {
+          props.onPointerMove?.(event);
+          if (
+            !event.defaultPrevented &&
+            event.pointerType !== "touch" &&
+            !event.buttons &&
+            !event.currentTarget.closest(
+              '[data-dragging="true"], [data-space-held="true"]',
+            )
+          ) {
+            showHint(event.target);
+          } else {
+            setHint(null);
+          }
+        }}
+        onPointerLeave={(event) => {
+          props.onPointerLeave?.(event);
+          setHint(null);
+        }}
+        onPointerDown={(event) => {
+          props.onPointerDown?.(event);
+          setHint(null);
+        }}
+        onWheel={(event) => {
+          props.onWheel?.(event);
+          setHint(null);
+        }}
+        onFocus={(event) => {
+          props.onFocus?.(event);
+          if (!event.defaultPrevented && hasKeyboardFocusIntent())
+            showHint(event.target);
+        }}
+        onBlur={(event) => {
+          props.onBlur?.(event);
+          setHint(null);
+        }}
+        onKeyDown={(event) => {
+          props.onKeyDown?.(event);
+          setHint(null);
+        }}
+      >
+        <desc>{title}</desc>
+        <DiagramMarkers prefix={markerPrefix} markerStrokeWidth={strokeWidth} />
+        {customWidths.map((width) => (
+          <DiagramMarkers
+            key={width}
+            prefix={edgeMarkerPrefix(width)}
+            markerStrokeWidth={width}
+            customStrokeWidth={width}
+          />
+        ))}
+        {data.extendedChart ? (
+          <ExtendedChartCanvas model={data.extendedChart} metrics={metrics} />
+        ) : data.kind === "gantt" ? (
+          <TimelineCanvas
+            data={data}
+            metrics={metrics}
+            markerPrefix={markerPrefix}
+          />
+        ) : data.kind === "pie" || data.kind === "xy" ? (
+          <ChartCanvas data={data} metrics={metrics} />
+        ) : (
+          <>
+            {layout?.groups.map((group) => (
+              <DiagramGroup
+                key={group.group.id}
+                group={group}
+                metrics={metrics}
+                kind={data.kind}
               />
             ))}
-          {layout?.edges.map((edge, i) => {
-            const customWidth = edge.edge.style?.strokeWidth;
-            const edgeWidth = customWidth ?? strokeWidth;
-            const inset = (start: boolean) => {
-              if (edge.sharedBranch) return 0;
-              const marker = start ? edge.edge.start : edge.edge.end;
-              if (!marker) return 0;
-              if (data.kind === "sequence")
-                return (1 + (marker === "arrow" ? 0 : edgeWidth)) / 2;
-              const node = bounds.get(start ? edge.edge.from : edge.edge.to);
-              if (!node) return 0;
-              const point = edge.points[start ? 0 : edge.points.length - 1];
-              const toward =
-                edge.curve?.[start ? 0 : 1] ??
-                edge.points[start ? 1 : edge.points.length - 2];
-              return markerContactInset(node, point, toward, marker, edgeWidth);
-            };
-            return (
-              <DiagramEdge
+            {data.kind === "sequence" &&
+              layout?.nodes.map((node) => (
+                <path
+                  key={node.node.id}
+                  className={s.lifeline}
+                  data-lifeline-id={node.node.id}
+                  style={{
+                    stroke: node.node.style?.lifeline,
+                    strokeOpacity: node.node.style?.lifeline ? 1 : undefined,
+                  }}
+                  d={`M${node.x + node.width / 2} ${node.y + node.height}V${layout.height - 24}`}
+                />
+              ))}
+            {layout?.edges.map((edge, i) => {
+              const customWidth = edge.edge.style?.strokeWidth;
+              const edgeWidth = customWidth ?? strokeWidth;
+              const inset = (start: boolean) => {
+                if (edge.sharedBranch) return 0;
+                const marker = start ? edge.edge.start : edge.edge.end;
+                if (!marker) return 0;
+                if (data.kind === "sequence")
+                  return (1 + (marker === "arrow" ? 0 : edgeWidth)) / 2;
+                const node = bounds.get(start ? edge.edge.from : edge.edge.to);
+                if (!node) return 0;
+                const point = edge.points[start ? 0 : edge.points.length - 1];
+                const toward =
+                  edge.curve?.[start ? 0 : 1] ??
+                  edge.points[start ? 1 : edge.points.length - 2];
+                return markerContactInset(
+                  node,
+                  point,
+                  toward,
+                  marker,
+                  edgeWidth,
+                );
+              };
+              return (
+                <DiagramEdge
+                  key={i}
+                  edge={edge}
+                  markerPrefix={
+                    customWidth === undefined
+                      ? markerPrefix
+                      : edgeMarkerPrefix(customWidth)
+                  }
+                  markerStrokeWidth={edgeWidth}
+                  startInset={inset(true)}
+                  endInset={inset(false)}
+                  squareBends={
+                    data.kind === "dfd" ||
+                    (data.kind === "usecase" && edge.points.length > 2)
+                  }
+                />
+              );
+            })}
+            {layout?.nodes.map((node) => renderNode(node, metrics))}
+            {layout?.edges.map((edge, i) => (
+              <DiagramEdgeLabel
                 key={i}
                 edge={edge}
-                markerPrefix={
-                  customWidth === undefined
-                    ? markerPrefix
-                    : edgeMarkerPrefix(customWidth)
-                }
-                markerStrokeWidth={edgeWidth}
-                startInset={inset(true)}
-                endInset={inset(false)}
-                squareBends={
-                  data.kind === "dfd" ||
-                  (data.kind === "usecase" && edge.points.length > 2)
+                metrics={metrics}
+                plain={
+                  usesPlainRelationshipLabels(data.kind) &&
+                  !(
+                    data.kind === "activity" &&
+                    activityDecisionText(edge.edge.label)
+                  )
                 }
               />
-            );
-          })}
-          {layout?.nodes.map((node) => renderNode(node, metrics))}
-          {layout?.edges.map((edge, i) => (
-            <DiagramEdgeLabel
-              key={i}
-              edge={edge}
-              metrics={metrics}
-              plain={
-                usesPlainRelationshipLabels(data.kind) &&
-                !(
-                  data.kind === "activity" &&
-                  activityDecisionText(edge.edge.label)
-                )
-              }
-            />
-          ))}
-        </>
-      )}
-    </svg>
+            ))}
+          </>
+        )}
+      </svg>
+      {hint && <Tooltip target={hint.target} content={hint.content} />}
+    </>
   );
 }

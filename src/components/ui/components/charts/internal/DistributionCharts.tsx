@@ -38,13 +38,13 @@ export function DistributionCharts({
             height={y(0) - y(count)}
             fill={paletteColor(model.palette, 0, model.data.color)}
           >
-            <title>
+            <desc data-ss-tooltip="">
               {formatNumber(min + i * step) +
                 " – " +
                 formatNumber(min + (i + 1) * step) +
                 ": " +
                 count}
-            </title>
+            </desc>
           </rect>
         ))}
       </Axis>
@@ -84,10 +84,10 @@ export function DistributionCharts({
               />
               {s.outliers.map((v, j) => (
                 <circle key={j} cx={cx} cy={y(v)} r={3} fill={c}>
-                  <title>{"Outlier: " + v}</title>
+                  <desc data-ss-tooltip="">{"Outlier: " + v}</desc>
                 </circle>
               ))}
-              <title>
+              <desc data-ss-tooltip="">
                 {s.label +
                   ": Q1 " +
                   s.q1 +
@@ -99,7 +99,7 @@ export function DistributionCharts({
                   s.low +
                   "–" +
                   s.high}
-              </title>
+              </desc>
             </g>
           );
         })}
