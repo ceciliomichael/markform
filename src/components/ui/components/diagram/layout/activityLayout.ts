@@ -1,5 +1,6 @@
 import type {
   DiagramGroupData,
+  Direction,
   DiagramEdgeData,
   DiagramTextMetrics,
   PositionedNode,
@@ -106,4 +107,61 @@ export function layoutActivityLanes(
     x += lane.width;
   }
   return { id: "$root", nodes, groups: positioned, width: x, height };
+}
+
+// Across one rank the bar can meet each branch on its own centerline.
+// A bar never expands into the next swimlane or a neighboring activity.
+export function alignParallelBars(
+  nodes: PositionedNode[],
+  groups: PositionedGroup[],
+  edges: readonly DiagramEdgeData[],
+  direction: Direction,
+) {
+  const horizontal = direction === "LR" || direction === "RL";
+  const axis = horizontal ? "y" : "x";
+  const size = horizontal ? "height" : "width";
+  const rank = (n: PositionedNode) =>
+    horizontal ? n.x + n.width / 2 : n.y + n.height / 2;
+  const byId = new Map(nodes.map((n) => [n.node.id, n]));
+  for (const bar of nodes) {
+    const fork = bar.node.type === "fork";
+    if (!fork && bar.node.type !== "join") continue;
+    const branches = edges
+      .filter((edge) => (fork ? edge.from : edge.to) === bar.node.id)
+      .map((edge) => byId.get(fork ? edge.to : edge.from))
+      .filter((node): node is PositionedNode => !!node);
+    if (
+      branches.length < 2 ||
+      branches.some(
+        (n) =>
+          n.node.group !== bar.node.group ||
+          Math.abs(rank(n) - rank(branches[0])) > 0.01,
+      )
+    )
+      continue;
+    const centers = branches.map((n) => n[axis] + n[size] / 2);
+    const mid = bar[axis] + bar[size] / 2;
+    const radius =
+      Math.max(...centers.map((value) => Math.abs(value - mid))) + 12;
+    const start = mid - radius;
+    const end = mid + radius;
+    if (end - start <= bar[size]) continue;
+    const group = groups.find((g) => g.group.id === bar.node.group);
+    if (
+      group &&
+      (start < group[axis] + 12 || end > group[axis] + group[size] - 12)
+    )
+      continue;
+    const blocked = nodes.some(
+      (n) =>
+        n !== bar &&
+        Math.abs(rank(n) - rank(bar)) <
+          (horizontal ? n.width : n.height) / 2 + 12 &&
+        n[axis] < end + 16 &&
+        n[axis] + n[size] > start - 16,
+    );
+    if (blocked) continue;
+    bar[axis] = start;
+    bar[size] = end - start;
+  }
 }

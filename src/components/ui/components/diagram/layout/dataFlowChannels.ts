@@ -129,45 +129,76 @@ export function planDataFlowChannel(
       ({ edge }) => labelSize(edge.label ?? "", metrics, true).height + 16,
     ),
   );
-  const lanes: Flow[][] = [];
-  // Pack disjoint spans onto the same track. Never share a segment.
-  for (const flow of flows
-    .filter((flow) => span(flow) > 0.01)
-    .sort((a, b) => low(a) - low(b) || span(b) - span(a))) {
-    let lane = lanes.findIndex((items) =>
-      items.every(
-        (other) => high(other) + 16 < low(flow) || high(flow) + 16 < low(other),
-      ),
-    );
-    if (lane < 0) {
-      lane = lanes.length;
-      lanes.push([]);
-    }
-    lanes[lane].push(flow);
-  }
-  // Minimize crossings by moving the tracks, without changing port order.
-  // A top leg crosses tracks above its own; a bottom leg crosses below.
-  const crosses = (upper: Flow[], lower: Flow[]) => {
-    let count = 0;
-    for (const a of upper)
-      for (const b of lower) {
-        if (b.a > low(a) && b.a < high(a)) count++;
-        if (a.b > low(b) && a.b < high(b)) count++;
-      }
-    return count;
-  };
-  for (let pass = 0; pass < lanes.length; pass++) {
-    let changed = false;
-    for (let i = 0; i + 1 < lanes.length; i++) {
-      if (crosses(lanes[i], lanes[i + 1]) <= crosses(lanes[i + 1], lanes[i]))
+  // Two runs going right must turn in right-to-left order. Going left
+  // reverses that constraint. Assign each run independently, so disjoint
+  // pairs can choose opposite orders even when they share the same tracks.
+  const turns = flows.filter((flow) => span(flow) > 0.01);
+  const costs = new Map<Flow, Map<Flow, number>>();
+  for (const flow of turns) {
+    const row = new Map<Flow, number>();
+    for (const peer of turns) {
+      if (
+        flow === peer ||
+        high(flow) + 16 < low(peer) ||
+        high(peer) + 16 < low(flow)
+      )
         continue;
-      [lanes[i], lanes[i + 1]] = [lanes[i + 1], lanes[i]];
-      changed = true;
+      const throughTop = peer.a > low(flow) && peer.a < high(flow);
+      const throughBottom = flow.b > low(peer) && flow.b < high(peer);
+      row.set(peer, Number(throughTop) + Number(throughBottom));
     }
-    if (!changed) break;
+    costs.set(flow, row);
   }
-  for (const [index, lane] of lanes.entries())
+  // Insert long constrained spans first, then minimize crossings with all
+  // already occupied tracks. Open a new track only if the run won't fit.
+  turns.sort((a, b) => span(b) - span(a) || low(a) - low(b));
+  const lanes: Flow[][] = [];
+  for (const flow of turns) {
+    const peers = costs.get(flow)!;
+    let best = Infinity;
+    let slot = 0;
+    let insert = false;
+    let below = 0;
+    let above = 0;
+    for (const lane of lanes) {
+      for (const other of lane) above += peers.get(other) ?? 0;
+    }
+    for (let i = 0; i <= lanes.length; i++) {
+      const lane = lanes[i] ?? [];
+      const occupied = lane.some((other) => peers.has(other));
+      const needsLane = occupied || i === lanes.length;
+      const score = (below + above) * 3 + Number(needsLane);
+      if (score < best) {
+        best = score;
+        slot = i;
+        insert = needsLane;
+      }
+      for (const other of lane) {
+        above -= peers.get(other) ?? 0;
+        below += costs.get(other)!.get(flow) ?? 0;
+      }
+    }
+    if (insert) {
+      lanes.splice(slot, 0, []);
+    }
+    lanes[slot].push(flow);
+  }
+  // Consolidate disjoint turns left behind by independent insertions.
+  for (let i = 1; i < lanes.length; i++) {
+    const prior = lanes[i - 1];
+    if (
+      lanes[i].every((flow) =>
+        prior.every((peer) => !costs.get(flow)!.has(peer)),
+      )
+    ) {
+      prior.push(...lanes[i]);
+      lanes.splice(i, 1);
+      i--;
+    }
+  }
+  for (const [index, lane] of lanes.entries()) {
     for (const flow of lane) flow.lane = index;
+  }
   return {
     height: lanePadding * 2 + lanes.length * laneHeight,
     routes: (): PositionedEdge[] => {

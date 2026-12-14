@@ -13,7 +13,6 @@ import type {
 import { segmentHits, straightUseCaseEdge } from "./edgeGeometry";
 import { actorGeneralizationRoutes } from "./actorGeneralization";
 import {
-  adjacentLabelBoxes,
   endpointLabelRun,
   relationshipEndClearance,
   labelSize,
@@ -296,42 +295,8 @@ export function layoutUseCaseBoundary(
       ];
       const allBoxes = [...boxes, ...candidateActors];
       cost += relationshipCost(points, allBoxes, allLinks);
-      // In small boundaries, assess label space as well as the centerlines.
-      // Leave the expensive exact ellipse clipping to the final router.
-      if (count <= 12 && allLinks.length <= 40) {
-        const badges: Bounds[] = [];
-        for (const [index, link] of allLinks.entries()) {
-          if (!link.label) continue;
-          const a = points[link.from],
-            b = points[link.to];
-          let best: Bounds | undefined;
-          let penalty = Infinity;
-          for (const fraction of [0.5, 0.35, 0.65, 0.2, 0.8]) {
-            for (const box of adjacentLabelBoxes(a, b, fraction, link.label)) {
-              const collisions =
-                allBoxes.filter((node) => overlaps(box, node, 8)).length +
-                badges.filter((badge) => overlaps(box, badge, 8)).length;
-              const crossings = allLinks.filter(
-                (other, j) =>
-                  j !== index &&
-                  segmentHits(points[other.from], points[other.to], box, 4),
-              ).length;
-              const value =
-                collisions * 4000 +
-                crossings * 1000 +
-                Math.abs(fraction - 0.5) * 20;
-              if (value < penalty) {
-                penalty = value;
-                best = box;
-              }
-            }
-          }
-          if (best) {
-            badges.push(best);
-            cost += penalty;
-          }
-        }
-      }
+      // Shortlist by topology first. Only finalists pay for rotated text
+      // intersections and clipping at the actual ellipse rim.
       return {
         cost,
         positions,
@@ -365,7 +330,7 @@ export function layoutUseCaseBoundary(
     const budget = Math.max(
       1,
       Math.min(
-        count <= 12 ? 240 : count <= 30 ? 80 : 16,
+        count <= 12 ? 72 : count <= 30 ? 80 : 16,
         Math.floor(
           160000 / Math.max(1, allLinks.length * (count + allLinks.length)),
         ),
@@ -387,6 +352,7 @@ export function layoutUseCaseBoundary(
       for (const seed of [natural, byDegree, byActor]) {
         const order = [...seed];
         let current = score(order);
+        retain(current);
         let checked = 0;
         let improved = true;
         while (improved && checked < budget) {
@@ -398,6 +364,7 @@ export function layoutUseCaseBoundary(
               checked++;
               if (next.cost < current.cost - 0.01) {
                 current = next;
+                retain(current);
                 improved = true;
               } else {
                 [order[i], order[j]] = [order[j], order[i]];
@@ -405,7 +372,6 @@ export function layoutUseCaseBoundary(
             }
           }
         }
-        retain(current);
       }
     if (!previousOrders) {
       compactOrders.set(
@@ -458,8 +424,15 @@ export function layoutUseCaseBoundary(
         }
       }
       exact += connectorCrossings(routed) * 10_000;
+      if (exact > bestRoutedScore) continue;
       const labels: Bounds[] = [];
-      for (const route of routed) {
+      const byLength = (route: PositionedEdge) => {
+        const [a, b] = route.points;
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      };
+      for (const route of [...routed].sort(
+        (a, b) => byLength(a) - byLength(b),
+      )) {
         const label = placeEdgeLabel(
           route,
           all,

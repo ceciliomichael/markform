@@ -1,4 +1,10 @@
-import type { Bounds, Point, PositionedEdge } from "../types";
+import type {
+  Bounds,
+  DiagramData,
+  Point,
+  PositionedEdge,
+  PositionedNode,
+} from "../types";
 import { edgePolyline, segmentHits, properCrossing } from "./edgeGeometry";
 
 export interface LayoutLink {
@@ -9,17 +15,26 @@ export interface LayoutLink {
 
 export const crossing = properCrossing;
 
+export function pathCrossings(a: Point[], b: Point[]) {
+  let crossings = 0;
+  for (let i = 1; i < a.length; i++) {
+    for (let j = 1; j < b.length; j++) {
+      if (crossing(a[i - 1], a[i], b[j - 1], b[j])) {
+        crossings++;
+      }
+    }
+  }
+  return crossings;
+}
+
 export function connectorCrossings(edges: readonly PositionedEdge[]) {
   const paths = edges.map(edgePolyline);
   let crossings = 0;
-  for (let i = 0; i < paths.length; i++)
-    for (let j = 0; j < i; j++)
-      for (let a = 1; a < paths[i].length; a++)
-        for (let b = 1; b < paths[j].length; b++)
-          if (
-            crossing(paths[i][a - 1], paths[i][a], paths[j][b - 1], paths[j][b])
-          )
-            crossings++;
+  for (let i = 0; i < paths.length; i++) {
+    for (let j = 0; j < i; j++) {
+      crossings += pathCrossings(paths[i], paths[j]);
+    }
+  }
   return crossings;
 }
 
@@ -59,7 +74,8 @@ export function relationshipCost(
       if (index !== link.from && index !== link.to && segmentHits(a, b, box, 5))
         cost += 100000;
     }
-    for (const prior of links.slice(0, i)) {
+    for (let j = 0; j < i; j++) {
+      const prior = links[j];
       const c = positions[prior.from],
         d = positions[prior.to];
       if (crossing(a, b, c, d)) cost += 4500;
@@ -111,32 +127,49 @@ export function optimizeLayers<T extends { id: string }>(
     );
     for (const [i, [a, b]] of segments.entries()) {
       score += Math.abs(a.y - b.y) * 0.25;
-      for (const [c, d] of segments.slice(0, i))
-        if (crossing(a, b, c, d)) score += 100;
+      for (let j = 0; j < i; j++) {
+        const [c, d] = segments[j];
+        if (crossing(a, b, c, d)) {
+          score += 100;
+        }
+      }
     }
     return score;
   };
   let best = layers.map((layer) => [...layer]);
   let bestCost = cost(best);
-  let current = best.map((layer) => [...layer]);
+  const current = best.map((layer) => [...layer]);
+  const neighbors = new Map(
+    [...adjacent.keys()].map((id) => [id, [] as string[]]),
+  );
+  for (const { from, to } of links) {
+    neighbors.get(from)?.push(to);
+    neighbors.get(to)?.push(from);
+  }
+  const p = positions(current);
   for (let pass = 0; pass < 6; pass++) {
     const indices = current.map((_, i) => i);
     if (pass % 2) indices.reverse();
     for (const index of indices) {
-      const p = positions(current);
-      const score = (block: T) => {
-        const neighbors = links.flatMap(({ from, to }) => {
-          const other = from === block.id ? to : to === block.id ? from : null;
-          const point = other ? p.get(other) : undefined;
-          return point && (pass % 2 ? point.x > index : point.x < index)
-            ? [point.y]
-            : [];
-        });
-        return neighbors.length
-          ? neighbors.reduce((a, b) => a + b, 0) / neighbors.length
-          : p.get(block.id)!.y;
-      };
-      current[index].sort((a, b) => score(a) - score(b));
+      const layer = current[index];
+      if (layer.length < 2) continue;
+      const scores = new Map<T, number>();
+      for (const block of layer) {
+        let sum = 0;
+        let count = 0;
+        for (const id of neighbors.get(block.id) ?? []) {
+          const point = p.get(id);
+          if (point && (pass % 2 ? point.x > index : point.x < index)) {
+            sum += point.y;
+            count++;
+          }
+        }
+        scores.set(block, count ? sum / count : p.get(block.id)!.y);
+      }
+      layer.sort((a, b) => scores.get(a)! - scores.get(b)!);
+      layer.forEach((block, i) => {
+        p.set(block.id, { x: index, y: i - (layer.length - 1) / 2 });
+      });
     }
     const value = cost(current);
     if (value < bestCost - 0.001) {
@@ -146,4 +179,56 @@ export function optimizeLayers<T extends { id: string }>(
   }
   // Retain the original order on ties, including conventional Yes/No branches.
   layers.splice(0, layers.length, ...best);
+}
+
+// A leaf environment can have no local links at all, yet still form a busy
+// row of destinations. Order those artifacts by where their cables originate.
+export function orderDeploymentRows(
+  data: DiagramData,
+  nodes: PositionedNode[],
+) {
+  const positions = new Map(nodes.map((node) => [node.node.id, node]));
+  const neighbors = new Map(
+    nodes.map((node) => [node, [] as PositionedNode[]]),
+  );
+  for (const edge of data.edges) {
+    const a = positions.get(edge.from);
+    const b = positions.get(edge.to);
+    if (!a || !b) continue;
+    neighbors.get(a)!.push(b);
+    neighbors.get(b)!.push(a);
+  }
+  for (const group of data.groups ?? []) {
+    if (data.groups?.some((child) => child.group === group.id)) continue;
+    const row = nodes.filter((n) => n.node.group === group.id);
+    if (row.length < 2) continue;
+    const dir = group.direction ?? data.direction;
+    const horizontal = dir === "LR" || dir === "RL";
+    const axis = horizontal ? "y" : "x";
+    const extent = horizontal ? "height" : "width";
+    const main = (n: PositionedNode) =>
+      horizontal ? n.x + n.width / 2 : n.y + n.height / 2;
+    if (row.some((n) => Math.abs(main(n) - main(row[0])) > 0.01)) continue;
+    const mid = (n: PositionedNode) => n[axis] + n[extent] / 2;
+    const scores = new Map<PositionedNode, number>();
+    for (const n of row) {
+      const peers = neighbors.get(n)!;
+      if (peers.length) {
+        scores.set(
+          n,
+          peers.reduce((sum, peer) => sum + mid(peer), 0) / peers.length,
+        );
+      } else {
+        scores.set(n, mid(n));
+      }
+    }
+    row.sort((a, b) => a[axis] - b[axis]);
+    let cursor = row[0][axis];
+    const gap = row[1][axis] - cursor - row[0][extent];
+    row.sort((a, b) => scores.get(a)! - scores.get(b)!);
+    for (const node of row) {
+      node[axis] = cursor;
+      cursor += node[extent] + gap;
+    }
+  }
 }

@@ -136,6 +136,7 @@ export function placeMultiplicity(
   labels: readonly Bounds[],
   metrics: DiagramTextMetrics,
   plain = false,
+  rendered?: ReadonlyMap<PositionedEdge, Point[]>,
 ): Bounds | undefined {
   const value = end ? edge.edge.endLabel : edge.edge.startLabel;
   if (!value) return undefined;
@@ -147,7 +148,7 @@ export function placeMultiplicity(
       };
   const marker = markerLength(end ? edge.edge.end : edge.edge.start);
   const points = end ? [...edgePolyline(edge)].reverse() : edgePolyline(edge);
-  const paths = edges.map(edgePolyline);
+  const paths = edges.map((item) => rendered?.get(item) ?? edgePolyline(item));
   let best: Bounds | undefined,
     score = Infinity,
     traversed = 0;
@@ -231,11 +232,15 @@ export function placeEdgeLabel(
   straightRelationship = false,
   plain = false,
   dataFlow = false,
+  paths?: ReadonlyMap<PositionedEdge, Point[]>,
 ): Bounds | undefined {
   if (!edge.edge.label) return undefined;
-  const { width, height } = labelSize(edge.edge.label, metrics, plain);
+  const size = labelSize(edge.edge.label, metrics, plain);
+  const width = size.width;
   const points = edgePolyline(edge);
-  const otherPaths = (plain ? [...others, edge] : others).map(edgePolyline);
+  const otherPaths = (plain ? [...others, edge] : others).map(
+    (other) => paths?.get(other) ?? edgePolyline(other),
+  );
   const lengths = points
     .slice(1)
     .map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
@@ -257,6 +262,12 @@ export function placeEdgeLabel(
         b = points[i + 1],
         length = lengths[i];
       if (!length) continue;
+      // Rotating a label can put the SVG font descent against the line.
+      // Reserve a full line box there, retaining compact horizontal text.
+      const rotated = plain && !dataFlow && a.y !== b.y;
+      const height = rotated
+        ? size.height + Math.max(0, metrics.lineHeight - metrics.fontSize - 2)
+        : size.height;
       const halfExtent =
         plain && !dataFlow
           ? width / 2
@@ -264,11 +275,13 @@ export function placeEdgeLabel(
             (2 * length);
       // Sample both directions from the midpoint; narrower lanes may have
       // usable space between the previous five fixed candidate positions.
-      const fractions = Array.from(
-        { length: straightRelationship ? 39 : 19 },
-        (_, index) => (index + 1) / (straightRelationship ? 40 : 20),
-      );
-      for (const fraction of fractions) {
+      // Cubics are already sampled along their length. Subdividing each
+      // small chord another 19 times makes dense labeled branches expensive.
+      const divisions = straightRelationship ? 40 : 20;
+      const samples = edge.curve ? 1 : divisions - 1;
+      for (let step = 0; step < samples; step++) {
+        const sign = step % 2 ? -1 : 1;
+        const fraction = 0.5 + (sign * Math.ceil(step / 2)) / divisions;
         const p = {
           x: a.x + (b.x - a.x) * fraction,
           y: a.y + (b.y - a.y) * fraction,
@@ -298,6 +311,8 @@ export function placeEdgeLabel(
             ? Math.min(position, total - position) -
               Math.hypot(width, height) / 2
             : Math.min(length * fraction, length * (1 - fraction)) - halfExtent;
+          const centerDistance = Math.abs(position - total / 2);
+          if (bestCollisions === 0 && centerDistance >= score) continue;
           const collisions =
             obstacles.filter((r) => overlaps(candidate, r, 10)).length +
             labels.filter((r) => overlaps(candidate, r, 8)).length;
@@ -328,7 +343,7 @@ export function placeEdgeLabel(
             collisions * 100000 +
             crossings * 10000 +
             cornerPenalty +
-            Math.abs(traversed + length * fraction - total / 2) +
+            centerDistance +
             (dataFlow &&
             ((a.y === b.y && a.x > b.x) || (a.x === b.x && a.y > b.y))
               ? 1 - side
@@ -342,6 +357,7 @@ export function placeEdgeLabel(
             bestCollisions = hardCollisions;
             score = value;
             best = candidate;
+            if (score === 0 && hardCollisions === 0) return best;
           }
         }
       }

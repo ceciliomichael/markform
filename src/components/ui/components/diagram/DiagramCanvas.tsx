@@ -29,18 +29,15 @@ import {
 } from "./nodes/UMLNodes";
 import { DiagramGroup } from "./nodes/DiagramGroup";
 import { DataFlowNode } from "./nodes/DataFlowNodes";
-import {
-  DiagramEdge,
-  DiagramMarkers,
-  filledArrowInset,
-} from "./edges/DiagramEdge";
+import { DiagramEdge, DiagramMarkers } from "./edges/DiagramEdge";
 import { DiagramEdgeLabel } from "./edges/DiagramEdgeLabel";
 import {
   layoutTimeline,
   timelineTaskDescription,
 } from "./layout/timelineLayout";
 import { chartTickLabel, layoutChart, pieSlice } from "./layout/chartLayout";
-import { markerContactInset } from "./layout/nodeGeometry";
+import { timelineDependencies } from "./layout/timelineRouting";
+import { markerInsets } from "./layout/connectorPaths";
 import {
   usesPlainRelationshipLabels,
   activityDecisionText,
@@ -88,6 +85,7 @@ function TimelineCanvas({
   markerPrefix: string;
 }) {
   const layout = layoutTimeline(data.tasks ?? [], metrics);
+  const dependencies = timelineDependencies(layout);
   return (
     <g>
       <rect
@@ -190,42 +188,13 @@ function TimelineCanvas({
         </g>
       ))}
       {layout.rows.map((row) => {
-        const prior = layout.rows.find(
-          (item) => item.task.id === row.task.after,
-        );
-        if (!prior || prior === row) return null;
-        const end = row.x - (row.task.status === "milestone" ? 9 : 0) - 0.5;
-        const source =
-          prior.task.status === "milestone"
-            ? prior.x + 9
-            : Math.max(prior.x + 2, prior.endX);
-        const shaft = end - filledArrowInset;
-        const sign = row.centerY > prior.centerY ? 1 : -1;
-        const gap = shaft - source;
-        let path: string;
-        if (gap >= 24) {
-          const lane = (source + shaft) / 2;
-          const radius = 6;
-          path = `M${source} ${prior.centerY}H${lane - radius}Q${lane} ${prior.centerY} ${lane} ${prior.centerY + sign * radius}V${row.centerY - sign * radius}Q${lane} ${row.centerY} ${lane + radius} ${row.centerY}H${shaft}`;
-        } else {
-          // Adjacent tasks share a calendar boundary. Leave the prior bar
-          // vertically and approach the next bar from the left.
-          const x =
-            prior.task.status === "milestone"
-              ? prior.x
-              : Math.max(prior.x + 1, prior.endX - 8);
-          const y =
-            prior.centerY + sign * (prior.task.status === "milestone" ? 9 : 11);
-          const middle = (prior.centerY + row.centerY) / 2;
-          const lane = Math.min(x - 12, shaft - 12);
-          const radius = Math.min(5, Math.abs(middle - y) / 2);
-          path = `M${x} ${y}V${middle - sign * radius}Q${x} ${middle} ${x - radius} ${middle}H${lane + radius}Q${lane} ${middle} ${lane} ${middle + sign * radius}V${row.centerY - sign * radius}Q${lane} ${row.centerY} ${lane + radius} ${row.centerY}H${shaft}`;
-        }
+        const path = dependencies.get(row.task.id);
+        if (!path) return null;
         return (
           <path
             key={row.task.id}
             className={s.timelineDependency}
-            data-timeline-from={prior.task.id}
+            data-timeline-from={row.task.after}
             data-timeline-to={row.task.id}
             markerEnd={`url(#${markerPrefix}-arrow)`}
             d={path}
@@ -702,26 +671,6 @@ export function DiagramCanvas({
             {layout?.edges.map((edge, i) => {
               const customWidth = edge.edge.style?.strokeWidth;
               const edgeWidth = customWidth ?? strokeWidth;
-              const inset = (start: boolean) => {
-                if (edge.sharedBranch) return 0;
-                const marker = start ? edge.edge.start : edge.edge.end;
-                if (!marker) return 0;
-                if (data.kind === "sequence")
-                  return (1 + (marker === "arrow" ? 0 : edgeWidth)) / 2;
-                const node = bounds.get(start ? edge.edge.from : edge.edge.to);
-                if (!node) return 0;
-                const point = edge.points[start ? 0 : edge.points.length - 1];
-                const toward =
-                  edge.curve?.[start ? 0 : 1] ??
-                  edge.points[start ? 1 : edge.points.length - 2];
-                return markerContactInset(
-                  node,
-                  point,
-                  toward,
-                  marker,
-                  edgeWidth,
-                );
-              };
               return (
                 <DiagramEdge
                   key={i}
@@ -732,8 +681,12 @@ export function DiagramCanvas({
                       : edgeMarkerPrefix(customWidth)
                   }
                   markerStrokeWidth={edgeWidth}
-                  startInset={inset(true)}
-                  endInset={inset(false)}
+                  {...markerInsets(
+                    edge,
+                    bounds,
+                    data.kind === "sequence",
+                    strokeWidth,
+                  )}
                   squareBends={
                     data.kind === "dfd" ||
                     (data.kind === "usecase" && edge.points.length > 2)

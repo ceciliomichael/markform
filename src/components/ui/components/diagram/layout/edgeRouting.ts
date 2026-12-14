@@ -22,7 +22,12 @@ import {
   relationshipRun,
   segmentHits,
 } from "./edgeLabelLayout";
-import { availablePortOffsets, portCrowding } from "./edgeGeometry";
+import type { PortPlan } from "./portPlanning";
+import {
+  availablePortOffsets,
+  portCrowding,
+  properCrossing,
+} from "./edgeGeometry";
 const forward: Record<Direction, Side> = {
   TB: "bottom",
   BT: "top",
@@ -57,6 +62,88 @@ function compact(points: Point[]) {
 function distance(a: Point, b: Point) {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 }
+// Fractional font measurements can put nominally centered ports a fraction
+// of a pixel apart. Keep the diamond tip fixed and slide a free flat port.
+function alignFacingPorts(
+  a: Point,
+  b: Point,
+  source: Bounds,
+  target: Bounds,
+  side: Side,
+  edge: DiagramEdgeData,
+  plan?: PortPlan,
+) {
+  const horizontal = side === "left" || side === "right";
+  const main = horizontal ? "x" : "y";
+  const cross = horizontal ? "y" : "x";
+  const sign = side === "right" || side === "bottom" ? 1 : -1;
+  if ((b[main] - a[main]) * sign <= 0) return false;
+  const offset = Math.abs(a[cross] - b[cross]);
+  if (offset < 0.001) {
+    a[cross] = b[cross];
+    return true;
+  }
+  if (offset > 24) return false;
+  // Keep the ordered port on a busy face. Project its axis onto the
+  // opposite outline, including the elliptical rim of a database.
+  function project(
+    box: Bounds,
+    face: Side,
+    point: Point,
+    axis: number,
+    marker: DiagramEdgeData["end"],
+  ) {
+    const type = nodeType(box);
+    if (type === "decision" || type === "merge" || type === "actor")
+      return false;
+    const half = (horizontal ? box.height : box.width) / 2;
+    const shift = axis - center(box)[cross];
+    if (Math.abs(shift) > half - 14) return false;
+    const port = relationshipPort(box, face, shift / half, marker);
+    if (Math.abs(port[cross] - axis) > 0.001) return false;
+    point[main] = port[main];
+    point[cross] = axis;
+    return true;
+  }
+  if (!plan?.start && project(source, side, a, b[cross], edge.start))
+    return true;
+  if (!plan?.end && project(target, opposite[side], b, a[cross], edge.end))
+    return true;
+  return false;
+}
+
+// An enclosing device is permeable. Prefer crossing it once, perpendicular
+// to the face, over following its outline or leaving and re-entering it.
+function boundaryCost(points: Point[], boundaries: readonly Bounds[]) {
+  let cost = 0;
+  for (const box of boundaries) {
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      const vertical = a.x === b.x;
+      const axis = vertical ? a.x : a.y;
+      const low = vertical ? box.x : box.y;
+      const high = low + (vertical ? box.width : box.height);
+      if (axis < low - 8 || axis > high + 8) continue;
+      const first = vertical ? box.y : box.x;
+      const last = first + (vertical ? box.height : box.width);
+      const start = vertical ? Math.min(a.y, b.y) : Math.min(a.x, b.x);
+      const end = vertical ? Math.max(a.y, b.y) : Math.max(a.x, b.x);
+      if (start >= last || end <= first) continue;
+      if (axis < low + 8 || axis > high - 8) {
+        cost += 8 * (Math.min(last, end) - Math.max(first, start));
+      }
+      if (start < first) {
+        cost += 160;
+      }
+      if (end > last) {
+        cost += 160;
+      }
+    }
+  }
+  return cost;
+}
+
 function pathLength(points: Point[]) {
   return points
     .slice(1)
@@ -88,6 +175,8 @@ function congestion(
   routed: readonly PositionedEdge[],
   extent: LabelExtent | undefined,
   labelExtents: ReadonlyMap<PositionedEdge, LabelExtent>,
+  paths?: ReadonlyMap<PositionedEdge, Point[]>,
+  rotated = false,
 ) {
   let cost = 0;
   for (let i = 1; i < points.length; i++) {
@@ -96,16 +185,22 @@ function congestion(
     const vertical = a.x === b.x;
     if (!vertical && a.y !== b.y) continue;
     for (const edge of routed) {
-      for (let j = 1; j < edge.points.length; j++) {
-        const c = edge.points[j - 1],
-          d = edge.points[j];
+      const path = paths?.get(edge) ?? edge.points;
+      for (let j = 1; j < path.length; j++) {
+        const c = path[j - 1],
+          d = path[j];
         const otherVertical = c.x === d.x;
-        if (!otherVertical && c.y !== d.y) continue;
+        if (!otherVertical && c.y !== d.y) {
+          if (properCrossing(a, b, c, d)) {
+            cost += 900;
+          }
+          continue;
+        }
         if (vertical === otherVertical) {
           const separation = Math.abs(vertical ? a.x - c.x : a.y - c.y);
           const prior = labelExtents.get(edge);
           const crossSize = (label: LabelExtent | undefined) =>
-            label ? (vertical ? label.width : label.height) : 0;
+            label ? (vertical && !rotated ? label.width : label.height) : 0;
           const required = Math.max(
             14,
             (crossSize(extent) + crossSize(prior)) / 2 + 10,
@@ -122,6 +217,9 @@ function congestion(
           const crowdedLength = sharedOrigin
             ? Math.max(0, overlap - 64)
             : overlap;
+          if (crowdedLength > 1 && separation < 2) {
+            cost += 1500;
+          }
           if (crowdedLength > 0)
             cost +=
               (crowdedLength * (extent || prior ? 10 : 5) + 36) *
@@ -137,7 +235,7 @@ function congestion(
             h.y > Math.min(v.y, vEnd.y) + 1 &&
             h.y < Math.max(v.y, vEnd.y) - 1
           )
-            cost += 28;
+            cost += 900;
         }
       }
     }
@@ -304,18 +402,39 @@ function straightDataFlow(
   return { edge, points: [p, q] };
 }
 
+interface RoutingContext {
+  obstacles: readonly Bounds[];
+  direction: Direction;
+  routed: readonly PositionedEdge[];
+  index: number;
+  metrics: DiagramTextMetrics;
+  plain: boolean;
+  dataFlows?: readonly DiagramEdgeData[];
+  plan?: PortPlan;
+  paths: ReadonlyMap<PositionedEdge, Point[]>;
+  labelExtents: ReadonlyMap<PositionedEdge, LabelExtent>;
+  boundaries: readonly Bounds[];
+}
+
 export function routeEdge(
   edge: DiagramEdgeData,
   source: Bounds,
   target: Bounds,
-  obstacles: readonly Bounds[],
-  direction: Direction,
-  routed: readonly PositionedEdge[],
-  index = 0,
-  metrics?: DiagramTextMetrics,
-  plain = false,
-  dataFlows?: readonly DiagramEdgeData[],
+  context: RoutingContext,
 ): PositionedEdge {
+  const {
+    obstacles,
+    direction,
+    routed,
+    index,
+    metrics,
+    plain,
+    dataFlows,
+    plan,
+    paths,
+    labelExtents,
+    boundaries,
+  } = context;
   if (dataFlows) {
     const direct = straightDataFlow(
       edge,
@@ -328,26 +447,51 @@ export function routeEdge(
     );
     if (direct) return direct;
   }
-  const extent =
-    metrics && edge.label ? labelSize(edge.label, metrics, plain) : undefined;
-  const startRun =
-    metrics && edge.startLabel ? endpointLabelRun(edge, false, metrics) : 0;
-  const endRun =
-    metrics && edge.endLabel ? endpointLabelRun(edge, true, metrics) : 0;
-  const labelStartSpace =
-    metrics && extent
-      ? endpointLabelRun(edge, false, metrics) + relationshipEndClearance
-      : 0;
-  const labelEndSpace =
-    metrics && extent
-      ? endpointLabelRun(edge, true, metrics) + relationshipEndClearance
-      : 0;
-  const labelExtents = new Map<PositionedEdge, LabelExtent>();
-  if (metrics)
-    for (const prior of routed) {
-      if (prior.edge.label)
-        labelExtents.set(prior, labelSize(prior.edge.label, metrics));
-    }
+  const extent = edge.label ? labelSize(edge.label, metrics, plain) : undefined;
+  const startRun = edge.startLabel ? endpointLabelRun(edge, false, metrics) : 0;
+  const endRun = edge.endLabel ? endpointLabelRun(edge, true, metrics) : 0;
+  const rotateLabels =
+    plain && !dataFlows && !edge.startLabel && !edge.endLabel;
+  const labelStartSpace = extent
+    ? endpointLabelRun(edge, false, metrics) + relationshipEndClearance
+    : 0;
+  const labelEndSpace = extent
+    ? endpointLabelRun(edge, true, metrics) + relationshipEndClearance
+    : 0;
+
+  const preferred = forward[direction];
+  const straightStart = plan?.start?.side ?? preferred;
+  const straightEnd = plan?.end?.side ?? opposite[preferred];
+  const from = relationshipPort(
+    source,
+    straightStart,
+    plan?.start?.offset ?? 0,
+    edge.start,
+  );
+  const to = relationshipPort(
+    target,
+    straightEnd,
+    plan?.end?.offset ?? 0,
+    edge.end,
+  );
+  const minimum = relationshipRun(
+    edge,
+    metrics,
+    plain,
+    straightStart === "left" || straightStart === "right",
+  );
+  if (
+    !dataFlows &&
+    straightEnd === opposite[straightStart] &&
+    alignFacingPorts(from, to, source, target, straightStart, edge, plan) &&
+    distance(from, to) >= Math.max(minimum, 44) &&
+    !portCrowding(edge.from, from, routed) &&
+    !portCrowding(edge.to, to, routed) &&
+    !collisionCount([from, to], obstacles) &&
+    !congestion([from, to], routed, extent, labelExtents, paths, rotateLabels)
+  ) {
+    return { edge, points: [from, to] };
+  }
   const all = [...obstacles, source, target];
   const lane = 30 + (index % 5) * 12;
   const left = Math.min(...all.map((b) => b.x)) - lane;
@@ -370,7 +514,6 @@ export function routeEdge(
       ...routed.flatMap((e) => e.points.flatMap((p) => [p.y - 16, p.y + 16])),
     ]),
   ];
-  const preferred = forward[direction];
   const sc = center(source),
     tc = center(target);
   const horizontal = direction === "LR" || direction === "RL";
@@ -421,6 +564,23 @@ export function routeEdge(
         : "left";
     preferredEnd = preferredStart;
   }
+  // A return from an outside branch should enter the nearby side. Landing
+  // underneath a capsule here creates an unnecessary pair of tight turns.
+  if (
+    !isForward &&
+    Math.abs(deltaMain) > 12 &&
+    Math.abs(deltaCross) >
+      (horizontal ? target.height : target.width) / 2 + 12 &&
+    ["terminal", "process", "decision", "merge"].includes(
+      nodeType(target) ?? "",
+    )
+  ) {
+    if (horizontal) {
+      preferredEnd = deltaCross < 0 ? "bottom" : "top";
+    } else {
+      preferredEnd = deltaCross < 0 ? "right" : "left";
+    }
+  }
   if (nodeType(source) === "actor")
     preferredStart = tc.x < sc.x ? "left" : "right";
   if (nodeType(target) === "actor")
@@ -434,6 +594,19 @@ export function routeEdge(
       preferredEnd = "bottom";
     }
   }
+  preferredStart = plan?.start?.side ?? preferredStart;
+  preferredEnd = plan?.end?.side ?? preferredEnd;
+  function sidePenalty(node: Bounds, planned: boolean, fallback: number) {
+    if (nodeType(node) === "actor") return 1400;
+    if (planned) return 500;
+    return dataFlows ? 220 : fallback;
+  }
+  const startPenalty = sidePenalty(source, !!plan?.start, 110);
+  const endPenalty = sidePenalty(target, !!plan?.end, 100);
+  const sides = (bounds: Bounds, preferred: Side) =>
+    connectionSides(bounds)
+      .slice()
+      .sort((a, b) => Number(b === preferred) - Number(a === preferred));
   let best: Point[] = [];
   let bestScore = Infinity;
   const fallbackPorts: {
@@ -444,8 +617,9 @@ export function routeEdge(
     score: number;
   }[] = [];
   const same = source === target;
-  for (const startSide of connectionSides(source)) {
-    for (const endSide of connectionSides(target)) {
+  const inner = [...obstacles, source, ...(same ? [] : [target])];
+  for (const startSide of sides(source, preferredStart)) {
+    for (const endSide of sides(target, preferredEnd)) {
       if (same && startSide === endSide) continue;
       const sourceOffsets = availablePortOffsets(
         source,
@@ -453,6 +627,7 @@ export function routeEdge(
         startSide,
         edge.start,
         routed,
+        plan?.start?.side === startSide ? plan.start.offset : 0,
       );
       const targetOffsets = availablePortOffsets(
         target,
@@ -460,6 +635,7 @@ export function routeEdge(
         endSide,
         edge.end,
         routed,
+        plan?.end?.side === endSide ? plan.end.offset : 0,
       );
       for (const sourceOffset of sourceOffsets) {
         for (const targetOffset of targetOffsets) {
@@ -477,6 +653,18 @@ export function routeEdge(
               Math.max(22, startRun + 10),
             ),
             bp = portStub(target, endSide, b, Math.max(22, endRun + 10));
+          const preference =
+            (startSide === preferredStart ? 0 : startPenalty) +
+            (endSide === preferredEnd ? 0 : endPenalty) +
+            (Math.abs(sourceOffset) + Math.abs(targetOffset)) * 12 +
+            (nodeType(source) === "actor"
+              ? 0
+              : portCrowding(edge.from, a, routed)) +
+            (nodeType(target) === "actor"
+              ? 0
+              : portCrowding(edge.to, b, routed));
+          // Even a straight segment cannot improve this score.
+          if (preference + distance(a, b) + 32 >= bestScore) continue;
           const midX = (ap.x + bp.x) / 2,
             midY = (ap.y + bp.y) / 2;
           const near = (rails: number[], mid: number) =>
@@ -513,30 +701,8 @@ export function routeEdge(
               bp,
             ],
           ];
-          const preference =
-            (startSide === preferredStart
-              ? 0
-              : nodeType(source) === "actor"
-                ? 1400
-                : dataFlows
-                  ? 220
-                  : 110) +
-            (endSide === preferredEnd
-              ? 0
-              : nodeType(target) === "actor"
-                ? 1400
-                : dataFlows
-                  ? 220
-                  : 100) +
-            (Math.abs(sourceOffset) + Math.abs(targetOffset)) * 12 +
-            (nodeType(source) === "actor"
-              ? 0
-              : portCrowding(edge.from, a, routed)) +
-            (nodeType(target) === "actor"
-              ? 0
-              : portCrowding(edge.to, b, routed));
           // Source/target interiors are also obstacles after leaving their ports.
-          const inner = [...obstacles, source, ...(same ? [] : [target])];
+
           const stubCollisions =
             collisionCount([a, ap], obstacles) +
             collisionCount([bp, b], obstacles);
@@ -587,7 +753,15 @@ export function routeEdge(
             const score =
               collisions * 1_000_000 +
               baseScore +
-              congestion(points, routed, extent, labelExtents);
+              boundaryCost(points, boundaries) +
+              congestion(
+                points,
+                routed,
+                extent,
+                labelExtents,
+                paths,
+                rotateLabels,
+              );
             if (score < bestScore) {
               bestScore = score;
               best = points;
@@ -601,7 +775,6 @@ export function routeEdge(
     // The shortest candidate's stubs may be blocked. Try alternative clear
     // ports instead of accepting a route through a card.
     fallbackPorts.sort((a, b) => a.score - b.score);
-    const inner = [...obstacles, source, ...(same ? [] : [target])];
     for (const { a, b, ap, bp } of fallbackPorts.slice(0, 16)) {
       const route = gridRoute(ap, bp, inner, xs, ys);
       if (!route || collisionCount(route, inner)) continue;

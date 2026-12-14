@@ -5,12 +5,17 @@ import type {
   DiagramLayout,
   DiagramTextMetrics,
   Direction,
+  Point,
   PositionedGroup,
   PositionedNode,
   PositionedEdge,
 } from "../types";
 import { sizeNode, groupTextLines, groupHeaderHeight } from "./textMetrics";
-import { layoutActivityLanes } from "./activityLayout";
+import { planPorts } from "./portPlanning";
+import { markerInsets, sampledPath, shaftGeometry } from "./connectorPaths";
+import { center } from "./nodeGeometry";
+import { layoutMindmap } from "./mindmapLayout";
+import { layoutActivityLanes, alignParallelBars } from "./activityLayout";
 import { routeEdge } from "./edgeRouting";
 import { layoutDataFlowNodes } from "./dataFlowLayout";
 import {
@@ -27,7 +32,11 @@ import {
   placeUseCaseHeadings,
 } from "./useCaseLayout";
 import { normalizeUseCaseEdge } from "../parser/useCase";
-import { optimizeLayers } from "./layoutOptimization";
+import {
+  optimizeLayers,
+  orderDeploymentRows,
+  pathCrossings,
+} from "./layoutOptimization";
 import {
   usesPlainRelationshipLabels,
   activityDecisionText,
@@ -52,6 +61,10 @@ export function layoutGraph(
   data: DiagramData,
   metrics: DiagramTextMetrics,
 ): DiagramLayout {
+  if (data.kind === "mindmap") {
+    const tree = layoutMindmap(data, metrics);
+    if (tree) return tree;
+  }
   const nodeMap = new Map(data.nodes.map((node) => [node.id, node]));
   const groupMap = new Map(
     (data.groups ?? []).map((group) => [group.id, group]),
@@ -93,6 +106,28 @@ export function layoutGraph(
       )
       .map((node) => {
         const size = sizeNode(node, metrics);
+        if (
+          (!data.kind || data.kind === "flowchart") &&
+          (node.type === "process" || node.type === "terminal")
+        ) {
+          const degree = Math.max(
+            data.edges.filter((edge) => edge.from === node.id).length,
+            data.edges.filter((edge) => edge.to === node.id).length,
+          );
+          // Enough straight border to spread a large fan at 16-unit pitch.
+          if (degree > 2) {
+            const extent =
+              (degree - 1) * 16 + 2 * (node.type === "terminal" ? 22 : 14);
+            if (dir === "LR" || dir === "RL") {
+              size.height = Math.max(size.height, extent);
+              if (node.type === "terminal") {
+                size.width = Math.max(size.width, size.height);
+              }
+            } else {
+              size.width = Math.max(size.width, extent);
+            }
+          }
+        }
         if (
           data.kind === "activity" &&
           (node.type === "fork" || node.type === "join")
@@ -275,6 +310,24 @@ export function layoutGraph(
           );
         }
       }
+      if ((!data.kind || data.kind === "flowchart") && layer.length >= 2) {
+        // Leave room to turn into (or out of) the two side tips, including
+        // the full arrowhead. Otherwise a wide diamond hides those tips.
+        for (const diamond of blocks) {
+          if (diamond.nodes[0]?.node.type !== "decision") continue;
+          const peers = layer.filter(
+            (peer) =>
+              forward.get(diamond.id)?.includes(peer.id) ||
+              forward.get(peer.id)?.includes(diamond.id),
+          );
+          if (peers.length === 2) {
+            gap = Math.max(
+              gap,
+              cross(diamond) + 88 - Math.min(...peers.map(cross)),
+            );
+          }
+        }
+      }
       if (data.kind !== "activity" || horizontal) return gap;
       for (const decision of blocks) {
         if (decision.nodes[0].node.type !== "decision") continue;
@@ -356,6 +409,12 @@ export function layoutGraph(
           data.edges,
         )
       : initial;
+  if (data.kind === "activity" || data.kind === "state") {
+    alignParallelBars(block.nodes, block.groups, data.edges, direction);
+  }
+  if (data.kind === "deployment") {
+    orderDeploymentRows(data, block.nodes);
+  }
   const positions = new Map<string, Bounds>();
   for (const node of block.nodes) positions.set(node.node.id, node);
   for (const group of block.groups) positions.set(group.group.id, group);
@@ -369,30 +428,28 @@ export function layoutGraph(
       : undefined;
   const labels: Bounds[] = [];
   const edges: PositionedEdge[] = [];
-  let headers = block.groups.map((group) => ({
-    x:
-      data.kind === "usecase"
-        ? group.x +
-          (group.width - metrics.width(group.group.label, 600)) / 2 -
-          8
-        : group.x,
-    y: group.y + (data.kind === "usecase" ? 5 : 0),
-    width:
-      data.kind === "usecase"
-        ? metrics.width(group.group.label, 600) + 16
-        : group.width,
-    height: group.headerHeight ?? groupHeaderHeight(group.group, metrics),
-  }));
+  let headers = block.groups.map((group) => {
+    const height =
+      group.headerHeight ?? groupHeaderHeight(group.group, metrics);
+    if (data.kind === "usecase" || data.kind === "deployment") {
+      // Keep open space beside a centered heading available for vertical entry.
+      const width =
+        Math.max(
+          ...groupTextLines(group.group, metrics).map((line) =>
+            metrics.width(line, 600),
+          ),
+        ) + 16;
+      const deployment = data.kind === "deployment";
+      return {
+        x: group.x + (group.width - width) / 2 - (deployment ? 6 : 0),
+        y: group.y + (deployment ? 0 : 5),
+        width,
+        height: height + (deployment ? 6 : 0),
+      };
+    }
+    return { x: group.x, y: group.y, width: group.width, height };
+  });
   const edgeOrder = data.edges.map((edge, index) => ({ edge, index }));
-  // Secure the direct connection and both endpoint label corridors before
-  // other relationships claim the same attachment points.
-  if (data.kind === "class") {
-    const priority = (edge: (typeof edgeOrder)[number]["edge"]) =>
-      Number(!!edge.startLabel) + Number(!!edge.endLabel);
-    edgeOrder.sort(
-      (a, b) => priority(b.edge) - priority(a.edge) || a.index - b.index,
-    );
-  }
   if (data.kind === "usecase")
     edgeOrder.sort(
       (a, b) =>
@@ -418,8 +475,28 @@ export function layoutGraph(
         a.index - b.index,
     );
   }
+  const plans = planPorts(data, positions, direction);
+  const paths = new Map<PositionedEdge, ReturnType<typeof sampledPath>>();
+  const measured = new Map<PositionedEdge, ReturnType<typeof labelSize>>();
+  if (data.kind !== "usecase" && data.kind !== "dfd") {
+    const priority = (edge: DiagramData["edges"][number]) => {
+      const a = center(positions.get(edge.from)!);
+      const b = center(positions.get(edge.to)!);
+      const domains = Number(!!edge.startLabel) + Number(!!edge.endLabel);
+      const distance = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+      return distance - domains * 100000;
+    };
+    edgeOrder.sort(
+      (a, b) =>
+        priority(a.edge) - priority(b.edge) ||
+        a.edge.from.localeCompare(b.edge.from) ||
+        a.edge.to.localeCompare(b.edge.to) ||
+        (a.edge.label ?? "").localeCompare(b.edge.label ?? ""),
+    );
+  }
   const originalOrder = new Map<PositionedEdge, number>();
-  for (const { index, edge: originalEdge } of edgeOrder) {
+  function connect(index: number, routed: PositionedEdge[], repair = false) {
+    const originalEdge = data.edges[index];
     const edge =
       data.kind === "usecase"
         ? normalizeUseCaseEdge(
@@ -437,6 +514,7 @@ export function layoutGraph(
       node.y >= b.y &&
       node.x + node.width <= b.x + b.width &&
       node.y + node.height <= b.y + b.height;
+    const boundaries: Bounds[] = [];
     const obstacles: Bounds[] = block.nodes.filter(
       (node) =>
         node !== source &&
@@ -449,6 +527,12 @@ export function layoutGraph(
       if (group === source || group === target) continue;
       if (
         data.kind === "deployment" &&
+        (contained(source, group) || contained(target, group))
+      ) {
+        boundaries.push(group);
+      }
+      if (
+        data.kind === "deployment" &&
         !contained(source, group) &&
         !contained(target, group) &&
         !contained(group, source) &&
@@ -458,57 +542,127 @@ export function layoutGraph(
       } else if (!contained(group, source) && !contained(group, target))
         obstacles.push(header);
     }
-    const parent =
-      nodeMap.get(edge.from)?.group ?? groupMap.get(edge.from)?.group;
-    const targetParent =
-      nodeMap.get(edge.to)?.group ?? groupMap.get(edge.to)?.group;
-    const localDirection =
-      parent && parent === targetParent
-        ? (groupMap.get(parent)?.direction ??
-          (data.kind === "usecase" ? "TB" : direction))
-        : direction;
+    const plan = plans.get(originalEdge);
+    const localDirection = plan?.direction ?? direction;
     let result: PositionedEdge;
     if (data.kind === "usecase") {
       result =
         actorRoutes?.get(originalEdge) ??
-        straightUseCaseEdge(edge, source, target, obstacles, edges);
+        straightUseCaseEdge(edge, source, target, obstacles, routed);
     } else {
+      const smooth =
+        !repair && (data.kind === "flowchart" || !data.kind)
+          ? smoothForwardEdge(
+              edge,
+              source,
+              target,
+              obstacles,
+              localDirection,
+              routed,
+              paths,
+              plan,
+            )
+          : undefined;
       result =
         dataFlowBlock?.routes.get(originalEdge) ??
-        routeEdge(
-          edge,
-          source,
-          target,
+        smooth ??
+        routeEdge(edge, source, target, {
           obstacles,
-          localDirection,
-          dataFlowBlock
+          direction: localDirection,
+          routed: dataFlowBlock
             ? [
                 ...dataFlowBlock.routes.values(),
-                ...edges.filter((r) => !dataFlowBlock.routes.has(r.edge)),
+                ...routed.filter((r) => !dataFlowBlock.routes.has(r.edge)),
               ]
-            : edges,
+            : routed,
           index,
           metrics,
-          usesPlainRelationshipLabels(data.kind) &&
+          plain:
+            usesPlainRelationshipLabels(data.kind) &&
             !(data.kind === "activity" && activityDecisionText(edge.label)),
-          data.kind === "dfd" ? data.edges : undefined,
-        );
-      if (data.kind === "flowchart" || !data.kind) {
-        result = smoothForwardEdge(
-          result,
-          source,
-          target,
-          obstacles,
-          localDirection,
-          edges,
-        );
-      }
+          dataFlows: data.kind === "dfd" ? data.edges : undefined,
+          plan,
+          paths,
+          labelExtents: measured,
+          boundaries,
+        });
+    }
+    const { startInset, endInset } = markerInsets(result, positions);
+    const shaft = shaftGeometry(result, startInset, endInset);
+    const path = sampledPath(
+      shaft,
+      data.kind !== "dfd" && data.kind !== "usecase",
+    );
+    return { result, path };
+  }
+  for (const { index } of edgeOrder) {
+    const { result, path } = connect(index, edges);
+    const edge = result.edge;
+    paths.set(result, path);
+    if (edge.label) {
+      const plain =
+        usesPlainRelationshipLabels(data.kind) &&
+        !(data.kind === "activity" && activityDecisionText(edge.label));
+      measured.set(result, labelSize(edge.label, metrics, plain));
     }
     edges.push(result);
     originalOrder.set(result, index);
   }
+  // Earlier routes cannot see later traffic. Give the busiest paths a
+  // bounded second chance, with the rest of the drawing held fixed.
+  if (data.kind !== "usecase" && !dataFlowBlock && edges.length <= 100) {
+    const intersections = (path: Point[], others: PositionedEdge[]) =>
+      others.reduce(
+        (total, other) => total + pathCrossings(path, paths.get(other)!),
+        0,
+      );
+    const conflicts = edges.map((_, index) => ({ index, count: 0 }));
+    for (let i = 0; i < edges.length; i++) {
+      // Cubics were tested against every earlier route before acceptance.
+      if (edges[i].curve) continue;
+      for (let j = 0; j < i; j++) {
+        const count = pathCrossings(paths.get(edges[i])!, paths.get(edges[j])!);
+        conflicts[i].count += count;
+        conflicts[j].count += count;
+      }
+    }
+    conflicts.sort((a, b) => b.count - a.count);
+    for (const { index, count } of conflicts.slice(0, 6)) {
+      if (!count) break;
+      const prior = edges[index];
+      const others = edges.filter((edge) => edge !== prior);
+      const before = intersections(paths.get(prior)!, others);
+      if (!before) continue;
+      const order = originalOrder.get(prior)!;
+      const { result, path } = connect(order, others, true);
+      if (intersections(path, others) >= before) continue;
+      edges[index] = result;
+      paths.delete(prior);
+      paths.set(result, path);
+      const size = measured.get(prior);
+      if (size) {
+        measured.delete(prior);
+        measured.set(result, size);
+      }
+      originalOrder.set(result, order);
+    }
+  }
   if (data.kind === "usecase") {
     headers = placeUseCaseHeadings(block.groups, edges, metrics);
+  }
+  // A connector may cross an enclosure, but its label must stay on one
+  // side of the border and outside the full height of the header band.
+  const labelObstacles: Bounds[] = [...block.nodes, ...headers];
+  if (data.kind === "deployment") {
+    for (const [index, group] of block.groups.entries()) {
+      const { x, y, width, height } = group;
+      labelObstacles.push(
+        { x, y, width, height: headers[index].height },
+        { x, y, width: 1, height },
+        { x: x + width - 12, y, width: 12, height },
+        { x, y: y + height - 1, width, height: 1 },
+      );
+    }
   }
   const labelOrder =
     data.kind === "usecase"
@@ -525,28 +679,30 @@ export function layoutGraph(
     edge.startLabel = placeMultiplicity(
       edge,
       false,
-      [...block.nodes, ...headers],
+      labelObstacles,
       edges,
       labels,
       metrics,
       usesPlainRelationshipLabels(data.kind),
+      paths,
     );
     if (edge.startLabel) labels.push(edge.startLabel);
     edge.endLabel = placeMultiplicity(
       edge,
       true,
-      [...block.nodes, ...headers],
+      labelObstacles,
       edges,
       labels,
       metrics,
       usesPlainRelationshipLabels(data.kind),
+      paths,
     );
     if (edge.endLabel) labels.push(edge.endLabel);
   }
   for (const edge of labelOrder) {
     edge.label = placeEdgeLabel(
       edge,
-      [...block.nodes, ...headers],
+      labelObstacles,
       edges.filter((other) => other !== edge),
       labels,
       metrics,
@@ -554,11 +710,11 @@ export function layoutGraph(
       usesPlainRelationshipLabels(data.kind) &&
         !(data.kind === "activity" && activityDecisionText(edge.edge.label)),
       data.kind === "dfd",
+      paths,
     );
     if (edge.label) labels.push(edge.label);
   }
-  if (data.kind === "usecase" || data.kind === "class" || data.kind === "dfd")
-    edges.sort((a, b) => originalOrder.get(a)! - originalOrder.get(b)!);
+  edges.sort((a, b) => originalOrder.get(a)! - originalOrder.get(b)!);
   const bounds = [
     ...block.nodes,
     ...block.groups,

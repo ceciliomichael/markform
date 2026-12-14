@@ -1,4 +1,10 @@
-import type { Bounds, Marker, Point, PositionedNode } from "../types";
+import type {
+  Bounds,
+  Marker,
+  Point,
+  PositionedGroup,
+  PositionedNode,
+} from "../types";
 
 export type Side = "top" | "bottom" | "left" | "right";
 export const sides: Side[] = ["top", "bottom", "left", "right"];
@@ -166,17 +172,17 @@ export function markerContactInset(
   toward: Point,
   marker: Marker | undefined,
   strokeWidth: number,
+  themeStroke = 1.5,
 ) {
   if (!marker) return 0;
   const type = nodeType(bounds);
-  const border =
-    type === "start" || type === "fork" || type === "join"
-      ? 0
-      : type === "end" || type === "actor"
-        ? strokeWidth
-        : (("node" in bounds
-            ? (bounds as PositionedNode).node.style?.strokeWidth
-            : undefined) ?? 1);
+  const borderStyle =
+    "node" in bounds
+      ? (bounds as PositionedNode).node.style
+      : (bounds as PositionedGroup).group?.style;
+  const solid = type === "start" || type === "fork" || type === "join";
+  const defaultBorder = type === "end" || type === "actor" ? themeStroke : 1;
+  const border = solid ? 0 : (borderStyle?.strokeWidth ?? defaultBorder);
   const clearance = (border + (marker === "arrow" ? 0 : strokeWidth)) / 2;
   if (!clearance) return 0;
   const dx = toward.x - point.x;

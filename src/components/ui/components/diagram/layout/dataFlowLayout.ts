@@ -192,6 +192,36 @@ export function layoutDataFlowNodes(
       (a, b) =>
         a.center - b.center || a.node.node.id.localeCompare(b.node.node.id),
     );
+  // Count actual incident flows, including both halves of a request/reply.
+  // Reordering neighboring externals changes only their mutual inversions.
+  const targets = new Map(
+    upper.map(({ node }) => {
+      const positions = upperFlows.flatMap((edge) => {
+        const id = edge.from === node.node.id ? edge.to : edge.from;
+        if (edge.from !== node.node.id && edge.to !== node.node.id) return [];
+        const peer = byId.get(id)!;
+        return [peer.x + peer.width / 2];
+      });
+      return [node, positions] as const;
+    }),
+  );
+  for (let pass = 0; pass < upper.length; pass++) {
+    let changed = false;
+    for (let i = 1; i < upper.length; i++) {
+      const a = upper[i - 1],
+        b = upper[i];
+      let inversions = 0;
+      for (const x of targets.get(a.node)!) {
+        for (const y of targets.get(b.node)!) inversions += Math.sign(x - y);
+      }
+      if (inversions > 0) {
+        upper[i - 1] = b;
+        upper[i] = a;
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
   let upperRight = -Infinity;
   for (const { node, center } of upper) {
     node.x = Math.max(center - node.width / 2, upperRight + 96);

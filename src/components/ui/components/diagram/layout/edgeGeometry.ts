@@ -1,3 +1,4 @@
+import type { PortPlan } from "./portPlanning";
 import type {
   Bounds,
   Direction,
@@ -40,14 +41,31 @@ export function availablePortOffsets(
   side: Side,
   marker: Marker | undefined,
   routed: readonly PositionedEdge[],
+  preferred = 0,
 ) {
-  const midpoint = relationshipPort(bounds, side, 0, marker);
-  if (!portCrowding(id, midpoint, routed)) return [0];
+  const midpoint = relationshipPort(bounds, side, preferred, marker);
+  if (!portCrowding(id, midpoint, routed)) return [preferred];
   return [0, -0.42, 0.42, -0.72, 0.72];
 }
 
 // A line intersects a rectangle when its clipped parameter interval is nonempty.
 export function segmentHits(a: Point, b: Point, bounds: Bounds, padding = 5) {
+  const halfWidth = bounds.width / 2 + padding;
+  const halfHeight = bounds.height / 2 + padding;
+  const radius = bounds.angle ? halfWidth + halfHeight : 0;
+  const dx = radius || halfWidth;
+  const dy = radius || halfHeight;
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+  if (
+    (a.x <= x - dx && b.x <= x - dx) ||
+    (a.x >= x + dx && b.x >= x + dx) ||
+    (a.y <= y - dy && b.y <= y - dy) ||
+    (a.y >= y + dy && b.y >= y + dy)
+  ) {
+    return false;
+  }
+  if (!bounds.angle && (a.x === b.x || a.y === b.y)) return true;
   if (bounds.angle) {
     const radians = (-bounds.angle * Math.PI) / 180;
     const cx = bounds.x + bounds.width / 2;
@@ -230,22 +248,8 @@ export function straightUseCaseEdge(
   return best;
 }
 
-export function edgePolyline(edge: PositionedEdge): Point[] {
-  if (!edge.curve) return edge.points;
-  const a = edge.points[0];
-  const b = edge.points.at(-1)!;
-  const [p, q] = edge.curve;
-  return Array.from({ length: 33 }, (_, index) => {
-    const t = index / 32;
-    const u = 1 - t;
-    return {
-      x:
-        u ** 3 * a.x + 3 * u * u * t * p.x + 3 * u * t * t * q.x + t ** 3 * b.x,
-      y:
-        u ** 3 * a.y + 3 * u * u * t * p.y + 3 * u * t * t * q.y + t ** 3 * b.y,
-    };
-  });
-}
+export { edgePolyline } from "./connectorPaths";
+import { edgePolyline, shaftGeometry } from "./connectorPaths";
 
 const forward: Record<Direction, Side> = {
   TB: "bottom",
@@ -257,14 +261,16 @@ const forward: Record<Direction, Side> = {
 // A forward edge can use a smooth cubic when the direct corridor is clear.
 // Return edges and obstructed connections keep the existing obstacle router.
 export function smoothForwardEdge(
-  edge: PositionedEdge,
+  edge: PositionedEdge["edge"],
   source: Bounds,
   target: Bounds,
   obstacles: readonly Bounds[],
   direction: Direction,
-  routed: readonly PositionedEdge[] = [],
-): PositionedEdge {
-  if (source === target || edge.edge.start) return edge;
+  routed: readonly PositionedEdge[],
+  paths: ReadonlyMap<PositionedEdge, Point[]>,
+  plan?: PortPlan,
+): PositionedEdge | undefined {
+  if (source === target || edge.start) return;
   const sc = center(source);
   const tc = center(target);
   const horizontal = direction === "LR" || direction === "RL";
@@ -273,59 +279,48 @@ export function smoothForwardEdge(
   const cross = (point: Point) => (horizontal ? point.y : point.x);
   const delta = (main(tc) - main(sc)) * sign;
   const offset = cross(tc) - cross(sc);
-  if (delta < 40 || Math.abs(offset) < 12) return edge;
+  if (delta < 40 || Math.abs(offset) < 12) return;
   const side = forward[direction];
-  const decision = nodeType(source) === "decision";
-  const sourceOffset = decision ? Math.sign(offset) * 0.48 : 0;
-  const availablePort = (
-    bounds: Bounds,
-    id: string,
-    face: Side,
-    preferred: number,
-  ) => {
-    const midpoint = connectionPort(bounds, face, preferred);
-    if (!portCrowding(id, midpoint, routed)) return midpoint;
-    const candidates = [preferred, 0, -0.42, 0.42, -0.72, 0.72].map(
-      (offset) => ({
-        offset,
-        point: connectionPort(bounds, face, offset),
-      }),
-    );
-    candidates.sort(
-      (a, b) =>
-        portCrowding(id, a.point, routed) -
-        portCrowding(id, b.point, routed) +
-        Math.abs(a.offset - preferred) * 30 -
-        Math.abs(b.offset - preferred) * 30,
-    );
-    return candidates[0].point;
-  };
-  const a = availablePort(source, edge.edge.from, side, sourceOffset);
-  const b = availablePort(target, edge.edge.to, opposite[side], 0);
+  const startSide = plan?.start?.side ?? side;
+  const endSide = plan?.end?.side ?? opposite[side];
+  const lateralStart = startSide !== side;
+  const lateralEnd = endSide !== opposite[side];
   if (
-    portCrowding(edge.edge.from, a, routed) > 0 ||
-    portCrowding(edge.edge.to, b, routed) > 0
+    (lateralStart && nodeType(source) !== "decision") ||
+    (lateralEnd && nodeType(target) !== "decision") ||
+    (lateralStart && lateralEnd)
   )
-    return edge;
+    return;
+  const a = connectionPort(source, startSide, plan?.start?.offset);
+  const b = connectionPort(target, endSide, plan?.end?.offset);
+  if (
+    portCrowding(edge.from, a, routed) > 0 ||
+    portCrowding(edge.to, b, routed) > 0
+  )
+    return;
   const span = (main(b) - main(a)) * sign;
-  if (span < 36) return edge;
+  if (span < 36) return;
   const point = (m: number, c: number): Point =>
     horizontal ? { x: m, y: c } : { x: c, y: m };
   const handle = span * 0.44;
-  const p = point(
-    main(a) + sign * handle,
-    cross(a) + (decision ? (cross(b) - cross(a)) * 0.32 : 0),
-  );
-  const q = point(main(b) - sign * handle, cross(b));
-  const candidate: PositionedEdge = { ...edge, points: [a, b], curve: [p, q] };
-  const samples = edgePolyline(candidate);
+  const across = (cross(b) - cross(a)) * 0.8;
+  const p = lateralStart
+    ? point(main(a), cross(a) + across)
+    : point(main(a) + sign * handle, cross(a));
+  const q = lateralEnd
+    ? point(main(b), cross(b) - across)
+    : point(main(b) - sign * handle, cross(b));
+  const candidate: PositionedEdge = { edge, points: [a, b], curve: [p, q] };
+  const samples = edgePolyline(shaftGeometry(candidate, 0, 0));
   for (let i = 1; i < samples.length; i++) {
-    if (
-      obstacles.some((bounds) =>
-        segmentHits(samples[i - 1], samples[i], bounds, 10),
-      )
-    )
-      return edge;
+    const start = samples[i - 1];
+    const end = samples[i];
+    if (obstacles.some((bounds) => segmentHits(start, end, bounds, 10))) return;
+    for (const path of paths.values()) {
+      for (let j = 1; j < path.length; j++) {
+        if (properCrossing(start, end, path[j - 1], path[j])) return;
+      }
+    }
   }
   return candidate;
 }

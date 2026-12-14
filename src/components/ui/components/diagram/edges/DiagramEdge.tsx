@@ -1,7 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ElementProps } from "../../../utilities/types";
 import { useMergedRef } from "../../../utilities/useMergedRef";
-import type { Marker, Point, PositionedEdge } from "../types";
+import type { Marker, PositionedEdge } from "../types";
+import {
+  filledArrowInset,
+  pathFor,
+  shaftGeometry,
+} from "../layout/connectorPaths";
 import s from "../Diagram.module.css";
 
 const markerNames: Marker[] = [
@@ -22,7 +27,7 @@ const markerNames: Marker[] = [
 // directional arrows and inheritance, 12 × 10 for diamonds.
 // ER cardinality retains its own spacing.
 // Anchor the filled arrow half a unit inside its base so the shaft meets it.
-export const filledArrowInset = 9.5;
+export { filledArrowInset } from "../layout/connectorPaths";
 const markerTip = 19;
 const defaultMarkerStroke = 1.5;
 const arrowSize = 10;
@@ -121,85 +126,6 @@ export function DiagramMarkers({
       ))}
     </defs>
   );
-}
-function insetEndpoint(point: Point, toward: Point, inset: number) {
-  const length = Math.hypot(toward.x - point.x, toward.y - point.y);
-  if (!length) return { x: 0, y: 0 };
-  return {
-    x: ((toward.x - point.x) * inset) / length,
-    y: ((toward.y - point.y) * inset) / length,
-  };
-}
-
-function shaftGeometry(
-  edge: PositionedEdge,
-  startInset: number,
-  endInset: number,
-) {
-  const points = edge.points.map((point) => ({ ...point }));
-  const curve = edge.curve?.map((point) => ({ ...point })) as
-    | [Point, Point]
-    | undefined;
-  if (points.length < 2) return { points, curve };
-  const trim = (start: boolean, inset: number) => {
-    if (!inset) return;
-    const index = start ? 0 : points.length - 1;
-    const handle = curve?.[start ? 0 : 1];
-    const adjacent = handle ?? points[start ? 1 : index - 1];
-    const shift = insetEndpoint(points[index], adjacent, inset);
-    points[index].x += shift.x;
-    points[index].y += shift.y;
-    if (handle) {
-      handle.x += shift.x;
-      handle.y += shift.y;
-    }
-  };
-  trim(true, startInset + (edge.edge.start === "arrow" ? filledArrowInset : 0));
-  trim(false, endInset + (edge.edge.end === "arrow" ? filledArrowInset : 0));
-  return { points, curve };
-}
-function pathFor(points: Point[], curve?: [Point, Point], squareBends = false) {
-  if (!points.length) return "";
-  let path = `M${points[0].x} ${points[0].y}`;
-  if (squareBends)
-    return (
-      path +
-      points
-        .slice(1)
-        .map((p) => `L${p.x} ${p.y}`)
-        .join("")
-    );
-  if (curve) {
-    const [p, q] = curve;
-    const end = points.at(-1)!;
-    return path + `C${p.x} ${p.y} ${q.x} ${q.y} ${end.x} ${end.y}`;
-  }
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1],
-      b = points[i],
-      c = points[i + 1];
-    if (!c) {
-      path += `L${b.x} ${b.y}`;
-      break;
-    }
-    const before = Math.hypot(b.x - a.x, b.y - a.y),
-      after = Math.hypot(c.x - b.x, c.y - b.y);
-    const radius = Math.min(10, before / 2, after / 2);
-    if (!radius) {
-      path += `L${b.x} ${b.y}`;
-      continue;
-    }
-    const p = {
-      x: b.x + ((a.x - b.x) * radius) / before,
-      y: b.y + ((a.y - b.y) * radius) / before,
-    };
-    const q = {
-      x: b.x + ((c.x - b.x) * radius) / after,
-      y: b.y + ((c.y - b.y) * radius) / after,
-    };
-    path += `L${p.x} ${p.y}Q${b.x} ${b.y} ${q.x} ${q.y}`;
-  }
-  return path;
 }
 export interface DiagramEdgeProps extends ElementProps<"path", "d"> {
   edge: PositionedEdge;

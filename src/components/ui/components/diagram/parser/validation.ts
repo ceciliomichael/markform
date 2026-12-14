@@ -240,6 +240,11 @@ export function validateData(data: DiagramData): DiagramData {
       throw new Error(
         "Activity flows must connect activity nodes, not swimlanes.",
       );
+    if (data.kind === "usecase" && edge.from === edge.to) {
+      throw new Error(
+        "Use-case relationships require distinct endpoints: " + edge.from,
+      );
+    }
     if (edge.style) validateStyle(edge.style);
     for (const marker of [edge.start, edge.end])
       if (
